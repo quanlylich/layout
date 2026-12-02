@@ -7,7 +7,7 @@
   <!-- Favicon SVG Data URI -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%239333ea'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='14' y='14' width='22' height='22' rx='4' fill='none' stroke='%23ffffff' stroke-width='3.5'/%3E%3Crect x='28' y='28' width='22' height='22' rx='4' fill='%23ffffff' fill-opacity='0.25' stroke='%23ffffff' stroke-width='3.5'/%3E%3Ccircle cx='21' cy='21' r='2.5' fill='%23ffffff'/%3E%3C/svg%3E" />
 
-  <!-- Google Fonts: Inter, Montserrat & Playfair Display -->
+  <!-- Google Fonts: Trending Vietnamese & English Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Bodoni+Moda:ital,opsz,wght@0,6..96,600;0,6..96,700;1,6..96,500&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Dancing+Script:wght@500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Montserrat:wght@400;600;700;800&family=Pacifico&family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -62,7 +62,6 @@
       font-family: 'Inter', sans-serif;
       overflow: hidden;
     }
-    /* Custom Scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -77,13 +76,11 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #3f3f4a;
     }
-    /* Dot grid background for workspace */
     .canvas-workspace-bg {
       background-color: #0d0d10;
       background-image: radial-gradient(#24242c 1px, transparent 1px);
       background-size: 20px 20px;
     }
-    /* Pan cursor states */
     .workspace-pan-ready,
     .workspace-pan-ready * {
       cursor: grab !important;
@@ -92,7 +89,6 @@
     .workspace-panning * {
       cursor: grabbing !important;
     }
-    /* Resizer handles */
     .resizer-v {
       width: 5px;
       cursor: col-resize;
@@ -155,7 +151,6 @@
       opacity: 1;
       background-color: #818cf8;
     }
-    /* Range slider styling */
     input[type="range"] {
       -webkit-appearance: none;
       background: #2a2a32;
@@ -220,7 +215,7 @@
         <i data-lucide="type" class="w-3.5 h-3.5 text-indigo-400"></i>
         <span>Thêm Chữ</span>
       </button>
-      <button id="btn-swap-mode" title="Kéo ảnh từ khung này thả sang khung khác hoặc bật chế độ Hoán đổi" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-200 hover:bg-studio-700 transition">
+      <button id="btn-swap-mode" title="Chuyển sang chế độ Hoán đổi ảnh giữa 2 khung" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-200 hover:bg-studio-700 transition">
         <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-emerald-400"></i>
         <span>Hoán đổi ảnh</span>
       </button>
@@ -230,17 +225,8 @@
       </button>
     </div>
 
-    <!-- Right Export -->
+    <!-- Right Drafts & Export (Single, Clean Set of Buttons) -->
     <div class="flex items-center gap-2">
-      <button id="btn-open-drafts" class="relative flex items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-700 text-zinc-200 text-xs font-semibold transition">
-        <i data-lucide="bookmark-check" class="w-4 h-4 text-amber-400"></i>
-        <span>Bản nháp</span>
-        <span id="drafts-count-badge" class="px-1.5 py-0.2 text-[10px] rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">0</span>
-      </button>
-      <button id="btn-save-draft-quick" title="Lưu trạng thái hiện tại thành bản nháp chờ xuất" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-200 text-xs font-semibold transition">
-        <i data-lucide="file-clock" class="w-4 h-4 text-amber-400"></i>
-        <span class="hidden sm:inline">Lưu nháp</span>
-      </button>
       <button id="btn-open-drafts" class="relative flex items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-700 text-zinc-200 text-xs font-semibold transition">
         <i data-lucide="bookmark-check" class="w-4 h-4 text-amber-400"></i>
         <span>Bản nháp</span>
@@ -260,8 +246,8 @@
   <!-- MAIN 3-COLUMN WORKSPACE WITH RESIZABLE PANELS -->
   <main class="flex-1 flex overflow-hidden">
 
-    <!-- LEFT SIDEBAR: LAYOUT LIBRARY & PHOTO BIN (RESIZABLE WIDTH) -->
-    <aside id="left-sidebar" style="width: 320px;" class="min-w-[240px] max-w-[560px] bg-studio-900 border-r border-studio-800 flex flex-col shrink-0 z-20">
+    <!-- LEFT SIDEBAR: LAYOUT LIBRARY & PHOTO BIN -->
+    <aside id="left-sidebar" tabindex="0" style="width: 320px;" class="min-w-[240px] max-w-[560px] bg-studio-900 border-r border-studio-800 flex flex-col shrink-0 z-20 focus:outline-none">
       <!-- Tabs Switcher -->
       <div class="grid grid-cols-2 p-2 gap-1 bg-studio-950/60 border-b border-studio-800">
         <button id="tab-btn-layouts" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold bg-studio-800 text-white shadow transition">
@@ -327,29 +313,7 @@
             </select>
           </div>
 
-          <!-- Layout Groups Bar -->
-          <div class="pt-1 border-t border-studio-800/80 space-y-1.5">
-            <div class="flex items-center justify-between gap-1.5">
-              <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1">
-                <i data-lucide="folder-kanban" class="w-3 h-3 text-indigo-400"></i>
-                <span>Nhóm Layout</span>
-              </span>
-              <div class="flex items-center gap-1">
-                <button id="btn-create-group" title="Tạo nhóm layout mới" class="flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/30 text-[10px] font-semibold text-indigo-200 transition">
-                  <i data-lucide="folder-plus" class="w-3 h-3"></i>
-                  <span>Tạo nhóm</span>
-                </button>
-                <button id="btn-manage-groups" title="Đổi tên / Xóa nhóm" class="p-1 rounded-md bg-studio-850 hover:bg-studio-700 text-zinc-400 hover:text-white transition">
-                  <i data-lucide="settings-2" class="w-3 h-3"></i>
-                </button>
-              </div>
-            </div>
-            <div id="layout-groups-chips" class="flex flex-wrap gap-1">
-              <!-- Rendered dynamically -->
-            </div>
-          </div>
-
-          <!-- Layout Groups Bar -->
+          <!-- Single Layout Groups Bar -->
           <div class="pt-1 border-t border-studio-800/80 space-y-1.5">
             <div class="flex items-center justify-between gap-1.5">
               <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1">
@@ -368,6 +332,7 @@
             </div>
             <div id="layout-groups-chips" class="flex flex-wrap gap-1"></div>
           </div>
+
           <!-- Orientation Tags -->
           <div class="flex flex-wrap gap-1" id="layout-tags-filter">
             <button data-tag="ALL" class="tag-chip active px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-600 text-white">Tất cả</button>
@@ -377,24 +342,38 @@
           </div>
         </div>
 
+        <!-- Batch Selection Toolbar (Shown when 1+ templates selected via Ctrl+A or Ctrl/Checkbox) -->
+        <div id="library-batch-bar" class="hidden px-3 py-2 bg-purple-950/60 border-b border-purple-500/30 flex items-center justify-between gap-1.5 text-[11px]">
+          <div class="flex items-center gap-1.5 text-purple-200 font-semibold truncate">
+            <i data-lucide="check-square" class="w-3.5 h-3.5 text-purple-400 shrink-0"></i>
+            <span id="library-selected-count">Đã chọn 0 mẫu</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-batch-assign-group" title="Tạo nhóm hoặc chuyển các mẫu đã chọn vào nhóm" class="px-2 py-1 rounded-md bg-purple-600 hover:bg-purple-500 text-white font-semibold transition">
+              Chia nhóm
+            </button>
+            <button id="btn-batch-delete-templates" title="Xóa các mẫu PSD đã chọn" class="p-1 rounded-md bg-rose-600/25 hover:bg-rose-600 text-rose-300 hover:text-white transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-batch-clear-selection" title="Bỏ chọn (Esc)" class="p-1 rounded-md hover:bg-studio-800 text-zinc-400 hover:text-white transition">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
         <!-- Templates Scrollable Container -->
         <div id="templates-scroll-area" class="flex-1 overflow-y-auto p-3 space-y-3">
-          <div id="templates-list" class="grid grid-cols-2 gap-3 content-start">
-            <!-- Rendered dynamically -->
-          </div>
+          <div id="templates-list" class="grid grid-cols-2 gap-3 content-start"></div>
           <div id="templates-load-more-wrap" class="hidden pt-1 pb-2 text-center">
             <button id="btn-load-more-templates" class="w-full py-2 px-3 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs font-medium text-indigo-300 transition">
               Tải thêm mẫu layout...
             </button>
-            <div id="templates-scroll-sentinel" class="h-2 w-full"></div>
-            <div id="templates-scroll-sentinel" class="h-2 w-full"></div>
           </div>
         </div>
       </div>
 
       <!-- TAB 2: PHOTO BIN -->
       <div id="panel-photos" class="hidden flex-1 flex-col overflow-hidden">
-        <!-- Upload Photos & Auto-Fill Actions -->
         <div class="p-3 border-b border-studio-800 space-y-2">
           <label id="photo-dropzone" class="flex flex-col items-center justify-center p-3 border-2 border-dashed border-studio-700 hover:border-emerald-500 rounded-xl bg-studio-850/60 hover:bg-emerald-500/5 cursor-pointer transition">
             <div class="flex items-center gap-2 text-xs font-medium text-zinc-300">
@@ -417,16 +396,12 @@
           </div>
         </div>
 
-        <!-- Hint -->
         <div class="px-3 py-2 bg-studio-950/50 border-b border-studio-800 flex items-center justify-between text-[11px] text-zinc-400">
           <span>Click hoặc kéo ảnh thả vào khung</span>
           <button id="btn-clear-bin" class="text-rose-400 hover:underline">Dọn kho</button>
         </div>
 
-        <!-- Uploaded Photos Grid -->
-        <div id="photo-bin-grid" class="flex-1 overflow-y-auto p-3 grid grid-cols-3 gap-2 content-start">
-          <!-- Rendered dynamically -->
-        </div>
+        <div id="photo-bin-grid" class="flex-1 overflow-y-auto p-3 grid grid-cols-3 gap-2 content-start"></div>
       </div>
     </aside>
 
@@ -457,24 +432,23 @@
         <button id="btn-exit-workspace-pan" class="bg-black/25 hover:bg-black/40 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">Tắt (V)</button>
       </div>
 
-      <!-- Canvas Wrapper (Transformable for smooth Pan) -->
+      <!-- Canvas Wrapper -->
       <div id="canvas-wrapper" class="shadow-2xl shadow-black/80 ring-1 ring-white/10 will-change-transform">
         <canvas id="studio-canvas"></canvas>
       </div>
 
       <!-- Bottom Floating Pan & Zoom Viewport Controls -->
       <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 bg-studio-900/95 backdrop-blur-md border border-studio-700/80 px-2.5 py-1.5 rounded-full shadow-xl flex items-center gap-1.5">
-        <!-- Hand / Pan Tool Toggle (Phím V) -->
         <button id="btn-toggle-hand" title="Bật/Tắt Kéo xem layout (Phím V hoặc giữ Space + Kéo)" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full hover:bg-studio-700 text-zinc-300 text-[11px] font-medium transition">
           <i data-lucide="hand" class="w-3.5 h-3.5"></i>
           <span>Kéo xem (V)</span>
         </button>
         <div class="w-[1px] h-4 bg-studio-700"></div>
-        <button id="btn-zoom-out" title="Thu nhỏ vùng nhìn (Ctrl + -)" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-300 transition">
+        <button id="btn-zoom-out" title="Thu nhỏ vùng nhìn" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-300 transition">
           <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
         </button>
         <button id="zoom-level-text" title="Nhấn để đặt về 100%" class="text-xs font-mono text-zinc-200 min-w-[48px] text-center hover:text-indigo-300 transition">100%</button>
-        <button id="btn-zoom-in" title="Phóng to vùng nhìn (Ctrl + +)" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-300 transition">
+        <button id="btn-zoom-in" title="Phóng to vùng nhìn" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-300 transition">
           <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
         </button>
         <div class="w-[1px] h-4 bg-studio-700"></div>
@@ -484,16 +458,16 @@
         </button>
       </div>
 
-      <!-- Subtle Pan/Zoom Shortcut Hint -->
+      <!-- Shortcut Hint -->
       <div class="hidden lg:flex absolute bottom-4 right-4 z-10 text-[10px] text-zinc-500 bg-studio-950/70 border border-studio-800/80 px-2.5 py-1 rounded-full pointer-events-none">
-        Phím <span class="text-zinc-300 font-mono mx-1">V</span> để bật/tắt Kéo xem • Click vùng đen ngoài để bỏ chọn
+        Phím <span class="text-zinc-300 font-mono mx-1">V</span> Kéo xem • <span class="text-zinc-300 font-mono mx-1">Ctrl+A</span> chọn tất cả mẫu thư viện
       </div>
     </section>
 
     <!-- RESIZER: WORKSPACE <-> RIGHT SIDEBAR -->
     <div id="resizer-right" title="Kéo để mở rộng / thu gọn bảng Chỉnh sửa & Danh sách Layer" class="resizer-v"></div>
 
-    <!-- RIGHT SIDEBAR: CONTEXTUAL INSPECTOR & LAYERS (RESIZABLE WIDTH & SPLIT HEIGHT) -->
+    <!-- RIGHT SIDEBAR: CONTEXTUAL INSPECTOR & LAYERS -->
     <aside id="right-sidebar" style="width: 320px;" class="min-w-[260px] max-w-[560px] bg-studio-900 border-l border-studio-800 flex flex-col shrink-0 z-20">
 
       <!-- Top Half: Contextual Properties Inspector -->
@@ -532,7 +506,7 @@
 
             <!-- Image Inside Frame Controls -->
             <div id="frame-image-controls" class="space-y-3.5">
-              <!-- Black & White (Grayscale) Toggle -->
+              <!-- Black & White Toggle -->
               <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                   <i data-lucide="contrast" class="w-4 h-4 text-zinc-300"></i>
@@ -549,7 +523,7 @@
                 <span id="label-toggle-inner-pan">Kéo chỉnh vị trí ảnh trong khung</span>
               </button>
 
-              <!-- 9-Direction Alignment Grid (3x3) & Fit Width/Height -->
+              <!-- 9-Direction Alignment Grid & Fit Width/Height -->
               <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800 space-y-2.5">
                 <div class="flex items-center justify-between">
                   <span class="text-[11px] font-medium text-zinc-400">Căn vị trí ảnh (9 hướng)</span>
@@ -834,7 +808,7 @@
       <!-- HORIZONTAL RESIZER: INSPECTOR <-> LAYERS LIST -->
       <div id="resizer-layers" title="Kéo lên / xuống để mở rộng khung Chỉnh sửa hoặc Danh sách Layer" class="resizer-h"></div>
 
-      <!-- Bottom Half: Layers Stack Panel (RESIZABLE HEIGHT) -->
+      <!-- Bottom Half: Layers Stack Panel -->
       <div id="right-layers-pane" style="height: 256px;" class="min-h-[120px] max-h-[75vh] flex flex-col bg-studio-900 shrink-0">
         <div class="px-4 py-2 bg-studio-950/60 border-b border-studio-800 flex items-center justify-between shrink-0">
           <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
@@ -854,9 +828,7 @@
           </div>
         </div>
 
-        <div id="layers-list" class="flex-1 overflow-y-auto p-2 space-y-1">
-          <!-- Rendered dynamically -->
-        </div>
+        <div id="layers-list" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
       </div>
     </aside>
   </main>
@@ -918,7 +890,7 @@
     </div>
   </div>
 
-  <!-- DRAFTS QUEUE MODAL -->
+  <!-- DRAFTS QUEUE MODAL (XUẤT TOÀN BỘ BẢN NHÁP) -->
   <div id="drafts-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-studio-900 border border-studio-700 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
       <div class="px-5 py-4 border-b border-studio-800 flex items-center justify-between shrink-0">
@@ -927,12 +899,12 @@
             <i data-lucide="bookmark-check" class="w-4 h-4 text-amber-400"></i>
             <span>Danh Sách Bản Nháp Chờ Xuất</span>
           </h3>
-          <p class="text-[11px] text-zinc-400 mt-0.5">Lưu nhiều phiên bản đang ghép dở để mở lại chỉnh sửa hoặc xuất sau</p>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Mở lại bản nháp để sửa tiếp hoặc xuất hàng loạt toàn bộ bản nháp</p>
         </div>
         <div class="flex items-center gap-2">
-          <button id="btn-modal-save-current-draft" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Lưu nháp hiện tại</span>
+          <button id="btn-export-all-drafts" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow transition disabled:opacity-40">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Xuất toàn bộ bản nháp</span>
           </button>
           <button id="btn-close-drafts" class="p-1 text-zinc-400 hover:text-white">
             <i data-lucide="x" class="w-4 h-4"></i>
@@ -970,7 +942,7 @@
     </div>
   </div>
 
-  <!-- ASSIGN GROUP MODAL -->
+  <!-- ASSIGN GROUP MODAL (HỖ TRỢ GÁN ĐƠN LẺ HOẶC HÀNG LOẠT + TẠO NHÓM NHANH) -->
   <div id="assign-group-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-studio-900 border border-studio-700 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
       <div class="px-5 py-3.5 border-b border-studio-800 flex items-center justify-between">
@@ -979,7 +951,13 @@
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div id="assign-group-options" class="p-4 space-y-1.5 max-h-72 overflow-y-auto"></div>
+      <div class="p-3 border-b border-studio-800 bg-studio-950/40">
+        <div class="flex gap-1.5">
+          <input type="text" id="input-quick-assign-new-group" placeholder="Hoặc nhập tên nhóm mới & gán ngay..." class="flex-1 bg-studio-850 border border-studio-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500" />
+          <button id="btn-quick-assign-create" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shrink-0 transition">Tạo & Gán</button>
+        </div>
+      </div>
+      <div id="assign-group-options" class="p-4 space-y-1.5 max-h-64 overflow-y-auto"></div>
     </div>
   </div>
 
@@ -1000,9 +978,10 @@
 
     const state = {
       templates: [],
+      selectedTemplateIds: new Set(),
       layoutGroups: [],
       activeGroupFilter: 'ALL',
-      assigningTemplateId: null,
+      assignTargetTemplateIds: [],
       drafts: [],
       activeTemplateId: null,
       activeTagFilter: 'ALL',
@@ -1032,8 +1011,7 @@
       isHistoryRestoring: false,
       exportFormat: 'jpeg',
       exportQuality: 0.95,
-      exportSequence: Number(localStorage.getItem('psd_studio_export_seq') || 1),
-      customFonts: []
+      exportSequence: Number(localStorage.getItem('psd_studio_export_seq') || 1)
     };
 
     function showToast(message, type = 'info') {
@@ -1049,10 +1027,7 @@
       toast.innerHTML = `<span>${message}</span>`;
       container.appendChild(toast);
 
-      requestAnimationFrame(() => {
-        toast.classList.remove('translate-y-2', 'opacity-0');
-      });
-
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
       setTimeout(() => {
         toast.classList.add('opacity-0', 'translate-y-2');
         setTimeout(() => toast.remove(), 300);
@@ -1137,15 +1112,12 @@
       window.addEventListener('mousemove', (e) => {
         if (!activeResize) return;
         if (activeResize === 'left') {
-          const nextW = Math.max(240, Math.min(560, startSize + (e.clientX - startPos)));
-          leftSidebar.style.width = `${nextW}px`;
+          leftSidebar.style.width = `${Math.max(240, Math.min(560, startSize + (e.clientX - startPos)))}px`;
         } else if (activeResize === 'right') {
-          const nextW = Math.max(260, Math.min(560, startSize - (e.clientX - startPos)));
-          rightSidebar.style.width = `${nextW}px`;
+          rightSidebar.style.width = `${Math.max(260, Math.min(560, startSize - (e.clientX - startPos)))}px`;
         } else if (activeResize === 'layers') {
           const maxH = Math.max(220, rightSidebar.getBoundingClientRect().height - 180);
-          const nextH = Math.max(120, Math.min(maxH, startSize - (e.clientY - startPos)));
-          rightLayersPane.style.height = `${nextH}px`;
+          rightLayersPane.style.height = `${Math.max(120, Math.min(maxH, startSize - (e.clientY - startPos)))}px`;
         }
       });
 
@@ -1197,47 +1169,13 @@
           ctx.fillText('AUTUMN COLLECTION', 80, 160);
         }),
         layers: [
-          {
-            id: 'bg-1', name: 'Nền giấy Kem', type: 'shape',
-            left: 0, top: 0, width: 1200, height: 1600,
-            fill: '#f4f1ea', opacity: 1, visible: true, locked: true
-          },
-          {
-            id: 'frame-main', name: 'Khung Ảnh Chính', type: 'frame',
-            left: 80, top: 270, width: 1040, height: 670,
-            fill: '#e2dcd0', opacity: 1, visible: true, locked: false
-          },
-          {
-            id: 'frame-sub-1', name: 'Khung Ảnh Phụ Trái', type: 'frame',
-            left: 80, top: 980, width: 500, height: 480,
-            fill: '#e2dcd0', opacity: 1, visible: true, locked: false
-          },
-          {
-            id: 'frame-sub-2', name: 'Khung Ảnh Phụ Phải', type: 'frame',
-            left: 620, top: 980, width: 500, height: 480,
-            fill: '#e2dcd0', opacity: 1, visible: true, locked: false
-          },
-          {
-            id: 'txt-title', name: 'Tiêu đề Bộ Sưu Tập', type: 'text',
-            text: 'AUTUMN EDIT 2026', left: 80, top: 95,
-            fontSize: 74, fontFamily: 'Playfair Display', fontWeight: 'bold',
-            fill: '#1c1917', textAlign: 'left', charSpacing: 60, lineHeight: 1.1,
-            opacity: 1, visible: true, locked: false
-          },
-          {
-            id: 'txt-sub', name: 'Mô tả ngắn', type: 'text',
-            text: 'STUDIO LOOKBOOK • MINIMALIST ARCHIVE', left: 82, top: 195,
-            fontSize: 24, fontFamily: 'Inter', fontWeight: 'normal',
-            fill: '#78716c', textAlign: 'left', charSpacing: 180, lineHeight: 1.2,
-            opacity: 1, visible: true, locked: false
-          },
-          {
-            id: 'txt-footer', name: 'Chân trang', type: 'text',
-            text: 'WWW.STUDIO-ARCHIVE.VN', left: 600, top: 1510, originX: 'center',
-            fontSize: 20, fontFamily: 'Montserrat', fontWeight: '600',
-            fill: '#57534e', textAlign: 'center', charSpacing: 220, lineHeight: 1.2,
-            opacity: 1, visible: true, locked: false
-          }
+          { id: 'bg-1', name: 'Nền giấy Kem', type: 'shape', left: 0, top: 0, width: 1200, height: 1600, fill: '#f4f1ea', opacity: 1, visible: true, locked: true },
+          { id: 'frame-main', name: 'Khung Ảnh Chính', type: 'frame', left: 80, top: 270, width: 1040, height: 670, fill: '#e2dcd0', opacity: 1, visible: true, locked: false },
+          { id: 'frame-sub-1', name: 'Khung Ảnh Phụ Trái', type: 'frame', left: 80, top: 980, width: 500, height: 480, fill: '#e2dcd0', opacity: 1, visible: true, locked: false },
+          { id: 'frame-sub-2', name: 'Khung Ảnh Phụ Phải', type: 'frame', left: 620, top: 980, width: 500, height: 480, fill: '#e2dcd0', opacity: 1, visible: true, locked: false },
+          { id: 'txt-title', name: 'Tiêu đề Bộ Sưu Tập', type: 'text', text: 'AUTUMN EDIT 2026', left: 80, top: 95, fontSize: 74, fontFamily: 'Playfair Display', fontWeight: 'bold', fill: '#1c1917', textAlign: 'left', charSpacing: 60, lineHeight: 1.1, opacity: 1, visible: true, locked: false },
+          { id: 'txt-sub', name: 'Mô tả ngắn', type: 'text', text: 'STUDIO LOOKBOOK • MINIMALIST ARCHIVE', left: 82, top: 195, fontSize: 24, fontFamily: 'Be Vietnam Pro', fontWeight: 'normal', fill: '#78716c', textAlign: 'left', charSpacing: 180, lineHeight: 1.2, opacity: 1, visible: true, locked: false },
+          { id: 'txt-footer', name: 'Chân trang', type: 'text', text: 'WWW.STUDIO-ARCHIVE.VN', left: 600, top: 1510, originX: 'center', fontSize: 20, fontFamily: 'Montserrat', fontWeight: '600', fill: '#57534e', textAlign: 'center', charSpacing: 220, lineHeight: 1.2, opacity: 1, visible: true, locked: false }
         ]
       };
 
@@ -1260,35 +1198,11 @@
           ctx.fillText('MODERN', 670, 160);
         }),
         layers: [
-          {
-            id: 'bg-sq', name: 'Nền Đen Hiện Đại', type: 'shape',
-            left: 0, top: 0, width: 1200, height: 1200,
-            fill: '#18181b', opacity: 1, visible: true, locked: true
-          },
-          {
-            id: 'frame-sq-left', name: 'Khung Dọc Trái', type: 'frame',
-            left: 70, top: 70, width: 560, height: 1060,
-            fill: '#27272a', opacity: 1, visible: true, locked: false
-          },
-          {
-            id: 'frame-sq-right', name: 'Khung Phải', type: 'frame',
-            left: 670, top: 340, width: 460, height: 790,
-            fill: '#27272a', opacity: 1, visible: true, locked: false
-          },
-          {
-            id: 'txt-sq-head', name: 'Tiêu đề Lớn', type: 'text',
-            text: 'VISUAL\nSTORY', left: 670, top: 75,
-            fontSize: 78, fontFamily: 'Montserrat', fontWeight: 'bold',
-            fill: '#fafafa', textAlign: 'left', charSpacing: 40, lineHeight: 1.05,
-            opacity: 1, visible: true, locked: false
-          },
-          {
-            id: 'txt-sq-tag', name: 'Nhãn số', type: 'text',
-            text: 'ISSUE NO. 09 — PORTRAIT SERIES', left: 672, top: 270,
-            fontSize: 20, fontFamily: 'Inter', fontWeight: '500',
-            fill: '#a1a1aa', textAlign: 'left', charSpacing: 120, lineHeight: 1.2,
-            opacity: 1, visible: true, locked: false
-          }
+          { id: 'bg-sq', name: 'Nền Đen Hiện Đại', type: 'shape', left: 0, top: 0, width: 1200, height: 1200, fill: '#18181b', opacity: 1, visible: true, locked: true },
+          { id: 'frame-sq-left', name: 'Khung Dọc Trái', type: 'frame', left: 70, top: 70, width: 560, height: 1060, fill: '#27272a', opacity: 1, visible: true, locked: false },
+          { id: 'frame-sq-right', name: 'Khung Phải', type: 'frame', left: 670, top: 340, width: 460, height: 790, fill: '#27272a', opacity: 1, visible: true, locked: false },
+          { id: 'txt-sq-head', name: 'Tiêu đề Lớn', type: 'text', text: 'VISUAL\nSTORY', left: 670, top: 75, fontSize: 78, fontFamily: 'Plus Jakarta Sans', fontWeight: 'bold', fill: '#fafafa', textAlign: 'left', charSpacing: 40, lineHeight: 1.05, opacity: 1, visible: true, locked: false },
+          { id: 'txt-sq-tag', name: 'Nhãn số', type: 'text', text: 'ISSUE NO. 09 — PORTRAIT SERIES', left: 672, top: 270, fontSize: 20, fontFamily: 'Space Grotesk', fontWeight: '500', fill: '#a1a1aa', textAlign: 'left', charSpacing: 120, lineHeight: 1.2, opacity: 1, visible: true, locked: false }
         ]
       };
 
@@ -1340,7 +1254,7 @@
                     text: layer.text.text.replace(/\r/g, '\n'),
                     left, top,
                     fontSize: Math.round(style.fontSize || 42),
-                    fontFamily: 'Inter', fontWeight: 'normal',
+                    fontFamily: 'Be Vietnam Pro', fontWeight: 'normal',
                     fill: fillCol, textAlign: 'left', charSpacing: 0, lineHeight: 1.2,
                     opacity, visible, locked: false
                   });
@@ -1468,7 +1382,6 @@
       });
 
       const frameCount = tpl.layers.filter(l => l.type === 'frame').length;
-
       const baseTags = (tpl.tags || []).filter(t => t !== 'Nhiều ảnh');
       if (frameCount > 1) baseTags.push('Nhiều ảnh');
       tpl.tags = baseTags;
@@ -1534,6 +1447,11 @@
           updateInspectorUI();
           renderLayersPanel();
         }
+      });
+
+      state.canvas.on('text:changed', () => {
+        updateInspectorUI();
+        renderLayersPanel();
       });
 
       state.canvas.on('mouse:dblclick', (opt) => {
@@ -1670,9 +1588,7 @@
 
       if (state.canvas) {
         state.canvas.selection = !state.workspacePanMode && !state.isSpacePressed;
-        if (state.workspacePanMode) {
-          clearCanvasSelection();
-        }
+        if (state.workspacePanMode) clearCanvasSelection();
       }
     }
 
@@ -1685,8 +1601,7 @@
 
     function zoomWorkspaceByDelta(deltaY) {
       const factor = deltaY < 0 ? 1.1 : 0.9;
-      const nextZoom = Math.min(4.0, Math.max(0.1, state.viewportZoom * factor));
-      state.viewportZoom = nextZoom;
+      state.viewportZoom = Math.min(4.0, Math.max(0.1, state.viewportZoom * factor));
       applyViewportZoom();
     }
 
@@ -1698,9 +1613,7 @@
 
       const scaleX = availW / state.nativeWidth;
       const scaleY = availH / state.nativeHeight;
-      const scale = Math.min(scaleX, scaleY, 1);
-
-      state.viewportZoom = scale;
+      state.viewportZoom = Math.min(scaleX, scaleY, 1);
       state.panX = 0;
       state.panY = 0;
       applyViewportZoom();
@@ -1763,18 +1676,16 @@
           rect.isLocked = !!layer.locked;
           state.canvas.add(rect);
           resolve(rect);
-        }
-        else if (layer.type === 'frame') {
+        } else if (layer.type === 'frame') {
           const frame = createPhotoFrameObject(layer);
           state.canvas.add(frame);
           resolve(frame);
-        }
-        else if (layer.type === 'text') {
+        } else if (layer.type === 'text') {
           const textbox = new fabric.IText(layer.text || 'Văn bản mới', {
             left: layer.left, top: layer.top,
             originX: layer.originX || 'left',
             fontSize: layer.fontSize || 48,
-            fontFamily: layer.fontFamily || 'Inter',
+            fontFamily: layer.fontFamily || 'Be Vietnam Pro',
             fontWeight: layer.fontWeight || 'normal',
             fontStyle: layer.fontStyle || 'normal',
             fill: layer.fill || '#ffffff',
@@ -1797,8 +1708,7 @@
           textbox.isLocked = !!layer.locked;
           state.canvas.add(textbox);
           resolve(textbox);
-        }
-        else if (layer.type === 'raster' && layer.dataUrl) {
+        } else if (layer.type === 'raster' && layer.dataUrl) {
           fabric.Image.fromURL(layer.dataUrl, (img) => {
             img.set({
               left: layer.left, top: layer.top,
@@ -1936,7 +1846,7 @@
               data[i + 2] = lum;
             }
             ctx.putImageData(imgData, 0, 0);
-          } catch (err) {
+          } catch {
             ctx.clearRect(0, 0, w, h);
             ctx.filter = 'grayscale(100%)';
             ctx.drawImage(origEl, 0, 0, w, h);
@@ -2078,21 +1988,13 @@
       if (!frame || !frame.linkedImage) return;
       const img = frame.linkedImage;
       const ghost = new fabric.Image(img.getElement(), {
-        left: img.left,
-        top: img.top,
-        originX: img.originX,
-        originY: img.originY,
-        scaleX: img.scaleX,
-        scaleY: img.scaleY,
-        angle: img.angle,
-        flipX: img.flipX,
-        flipY: img.flipY,
-        clipPath: null,
-        opacity: 0.28,
-        selectable: false,
-        evented: false,
-        stroke: '#818cf8',
-        strokeWidth: 2
+        left: img.left, top: img.top,
+        originX: img.originX, originY: img.originY,
+        scaleX: img.scaleX, scaleY: img.scaleY,
+        angle: img.angle, flipX: img.flipX, flipY: img.flipY,
+        clipPath: null, opacity: 0.28,
+        selectable: false, evented: false,
+        stroke: '#818cf8', strokeWidth: 2
       });
       state.ghostPreviewImg = ghost;
       const frameIdx = state.canvas.getObjects().indexOf(frame);
@@ -2206,51 +2108,17 @@
       if (!obj || obj.customType !== 'text') return;
 
       if (presetName === 'none') {
-        obj.set({
-          shadow: null,
-          stroke: null,
-          strokeWidth: 0,
-          textBackgroundColor: ''
-        });
+        obj.set({ shadow: null, stroke: null, strokeWidth: 0, textBackgroundColor: '' });
       } else if (presetName === 'soft-shadow') {
-        obj.set({
-          shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.65)', blur: 18, offsetX: 0, offsetY: 8 }),
-          stroke: null,
-          strokeWidth: 0,
-          textBackgroundColor: ''
-        });
+        obj.set({ shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.65)', blur: 18, offsetX: 0, offsetY: 8 }), stroke: null, strokeWidth: 0, textBackgroundColor: '' });
       } else if (presetName === 'hard-3d') {
-        obj.set({
-          shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.9)', blur: 0, offsetX: 6, offsetY: 6 }),
-          stroke: '#000000',
-          strokeWidth: 2,
-          paintFirst: 'stroke',
-          textBackgroundColor: ''
-        });
+        obj.set({ shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.9)', blur: 0, offsetX: 6, offsetY: 6 }), stroke: '#000000', strokeWidth: 2, paintFirst: 'stroke', textBackgroundColor: '' });
       } else if (presetName === 'outline') {
-        obj.set({
-          shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.45)', blur: 8, offsetX: 0, offsetY: 4 }),
-          stroke: '#111114',
-          strokeWidth: 6,
-          paintFirst: 'stroke',
-          textBackgroundColor: ''
-        });
+        obj.set({ shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.45)', blur: 8, offsetX: 0, offsetY: 4 }), stroke: '#111114', strokeWidth: 6, paintFirst: 'stroke', textBackgroundColor: '' });
       } else if (presetName === 'neon') {
-        obj.set({
-          fill: '#e0f2fe',
-          shadow: new fabric.Shadow({ color: 'rgba(56,189,248,0.95)', blur: 28, offsetX: 0, offsetY: 0 }),
-          stroke: '#38bdf8',
-          strokeWidth: 2,
-          paintFirst: 'stroke',
-          textBackgroundColor: ''
-        });
+        obj.set({ fill: '#e0f2fe', shadow: new fabric.Shadow({ color: 'rgba(56,189,248,0.95)', blur: 28, offsetX: 0, offsetY: 0 }), stroke: '#38bdf8', strokeWidth: 2, paintFirst: 'stroke', textBackgroundColor: '' });
       } else if (presetName === 'highlight') {
-        obj.set({
-          shadow: null,
-          stroke: null,
-          strokeWidth: 0,
-          textBackgroundColor: '#18181b'
-        });
+        obj.set({ shadow: null, stroke: null, strokeWidth: 0, textBackgroundColor: '#18181b' });
       }
 
       state.canvas.requestRenderAll();
@@ -2354,8 +2222,7 @@
     }
 
     function serializeCanvasState() {
-      const objs = state.canvas.getObjects();
-      return objs
+      return state.canvas.getObjects()
         .filter(o => o.customType)
         .map(o => {
           const base = {
@@ -2397,10 +2264,8 @@
             base.strokeWidth = o.strokeWidth || 0;
             base.textBackgroundColor = o.textBackgroundColor || '';
             base.shadow = o.shadow ? {
-              color: o.shadow.color,
-              blur: o.shadow.blur,
-              offsetX: o.shadow.offsetX,
-              offsetY: o.shadow.offsetY
+              color: o.shadow.color, blur: o.shadow.blur,
+              offsetX: o.shadow.offsetX, offsetY: o.shadow.offsetY
             } : null;
           } else if (o.customType === 'raster') {
             base.dataUrl = o.getSrc();
@@ -2428,13 +2293,9 @@
             await placePhotoIntoFrame(frame, item.photoDataUrl);
             if (item.imgState && frame.linkedImage) {
               frame.linkedImage.set({
-                left: item.imgState.left,
-                top: item.imgState.top,
-                scaleX: item.imgState.scaleX,
-                scaleY: item.imgState.scaleY,
-                angle: item.imgState.angle,
-                flipX: item.imgState.flipX,
-                flipY: item.imgState.flipY
+                left: item.imgState.left, top: item.imgState.top,
+                scaleX: item.imgState.scaleX, scaleY: item.imgState.scaleY,
+                angle: item.imgState.angle, flipX: item.imgState.flipX, flipY: item.imgState.flipY
               });
               await applyImageGrayscaleFilter(frame.linkedImage, !!item.imgState.isGrayscale);
               frame.linkedImage.setCoords();
@@ -2526,6 +2387,35 @@
       });
     }
 
+    function updateLibraryBatchBar() {
+      const bar = document.getElementById('library-batch-bar');
+      const countLabel = document.getElementById('library-selected-count');
+      if (!bar) return;
+      const count = state.selectedTemplateIds.size;
+      if (count > 0) {
+        bar.classList.remove('hidden');
+        countLabel.textContent = `Đã chọn ${count} mẫu`;
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function selectAllFilteredTemplates() {
+      const allFiltered = getFilteredAndSortedTemplates();
+      if (allFiltered.length === 0) return;
+      // Mở rộng hiển thị toàn bộ danh sách đang lọc để người dùng thấy rõ các mục được chọn
+      state.visibleTemplateLimit = Math.max(state.visibleTemplateLimit, allFiltered.length);
+      allFiltered.forEach(t => state.selectedTemplateIds.add(t.id));
+      renderTemplatesList();
+      showToast(`Đã chọn tất cả ${allFiltered.length} mẫu layout trong danh sách!`, 'info');
+    }
+
+    function clearTemplateBatchSelection() {
+      if (state.selectedTemplateIds.size === 0) return;
+      state.selectedTemplateIds.clear();
+      renderTemplatesList();
+    }
+
     function renderTemplatesList() {
       const container = document.getElementById('templates-list');
       const loadMoreWrap = document.getElementById('templates-load-more-wrap');
@@ -2533,6 +2423,7 @@
       container.innerHTML = '';
 
       if (countBadge) countBadge.textContent = state.templates.length;
+      updateLibraryBatchBar();
 
       if (state.layoutViewMode === 'grid3') {
         container.className = 'grid grid-cols-3 gap-2 content-start';
@@ -2562,19 +2453,29 @@
 
       visibleItems.forEach(tpl => {
         const isActive = tpl.id === state.activeTemplateId;
+        const isBatchSelected = state.selectedTemplateIds.has(tpl.id);
         const frameCount = tpl.layers.filter(l => l.type === 'frame').length;
+        const groupName = tpl.groupId ? state.layoutGroups.find(g => g.id === tpl.groupId)?.name : null;
         const card = document.createElement('div');
 
+        const borderClass = isBatchSelected
+          ? 'border-purple-500 ring-2 ring-purple-500/40 bg-purple-500/10'
+          : isActive
+            ? 'border-indigo-500 ring-2 ring-indigo-500/30 bg-studio-850'
+            : 'border-studio-800 hover:border-studio-600 bg-studio-850';
+
         if (state.layoutViewMode === 'list') {
-          card.className = `group flex items-center gap-2.5 p-2 rounded-xl border transition cursor-pointer bg-studio-850 ${isActive ? 'border-indigo-500 ring-1 ring-indigo-500/40 bg-indigo-500/5' : 'border-studio-800 hover:border-studio-600'}`;
+          card.className = `group flex items-center gap-2 p-2 rounded-xl border transition cursor-pointer ${borderClass}`;
           card.innerHTML = `
+            <input type="checkbox" ${isBatchSelected ? 'checked' : ''} title="Chọn nhiều layout" class="tpl-select-chk accent-purple-500 w-3.5 h-3.5 rounded cursor-pointer shrink-0" />
             <div class="w-11 h-14 rounded-lg bg-studio-950 overflow-hidden shrink-0 flex items-center justify-center border border-studio-800">
               <img src="${tpl.thumbnail}" loading="lazy" alt="${tpl.name}" class="w-full h-full object-contain" />
             </div>
             <div class="flex-1 min-w-0">
               <div class="text-xs font-medium text-zinc-200 truncate" title="${tpl.name}">${tpl.name}</div>
-              <div class="flex items-center gap-1.5 text-[10px] text-zinc-400 mt-1">
+              <div class="flex flex-wrap items-center gap-1 text-[10px] text-zinc-400 mt-1">
                 <span class="px-1.5 py-0.2 rounded bg-indigo-500/15 text-indigo-300 font-medium">${frameCount} khung</span>
+                ${groupName ? `<span class="px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 truncate max-w-[90px]">${groupName}</span>` : ''}
                 <span>${tpl.width}×${tpl.height}</span>
               </div>
             </div>
@@ -2594,13 +2495,16 @@
           `;
         } else {
           const isCompact = state.layoutViewMode === 'grid3';
-          card.className = `group relative rounded-xl overflow-hidden border transition cursor-pointer bg-studio-850 ${isActive ? 'border-indigo-500 ring-2 ring-indigo-500/30' : 'border-studio-800 hover:border-studio-600'}`;
+          card.className = `group relative rounded-xl overflow-hidden border transition cursor-pointer ${borderClass}`;
           card.innerHTML = `
             <div class="aspect-[3/4] bg-studio-950 overflow-hidden relative flex items-center justify-center">
               <img src="${tpl.thumbnail}" loading="lazy" alt="${tpl.name}" class="w-full h-full object-contain group-hover:scale-105 transition duration-300" />
-              <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/75 backdrop-blur text-[10px] font-medium text-zinc-200">
-                ${frameCount} ${isCompact ? '' : 'khung'}
-              </span>
+              <div class="absolute top-1 left-1 flex items-center gap-1">
+                <input type="checkbox" ${isBatchSelected ? 'checked' : ''} title="Chọn nhiều layout" class="tpl-select-chk ${isBatchSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} accent-purple-500 w-3.5 h-3.5 rounded cursor-pointer transition" />
+                <span class="px-1.5 py-0.5 rounded bg-black/75 backdrop-blur text-[10px] font-medium text-zinc-200">
+                  ${frameCount} ${isCompact ? '' : 'khung'}
+                </span>
+              </div>
               <div class="opacity-0 group-hover:opacity-100 absolute top-1 right-1 flex gap-1 transition">
                 <button data-group-id="${tpl.id}" title="Chia nhóm layout" class="btn-group-tpl p-1 rounded bg-black/75 text-zinc-200 hover:bg-purple-600 hover:text-white transition">
                   <i data-lucide="folder-plus" class="w-3 h-3"></i>
@@ -2614,6 +2518,7 @@
                   </button>
                 ` : ''}
               </div>
+              ${groupName && !isCompact ? `<span class="absolute bottom-1 left-1 right-1 px-1.5 py-0.5 rounded bg-purple-950/85 border border-purple-500/30 text-[9px] font-medium text-purple-200 truncate text-center">${groupName}</span>` : ''}
             </div>
             <div class="${isCompact ? 'p-1.5' : 'p-2'}">
               <div class="${isCompact ? 'text-[11px]' : 'text-xs'} font-medium text-zinc-200 truncate" title="${tpl.name}">${tpl.name}</div>
@@ -2622,8 +2527,24 @@
           `;
         }
 
+        const chk = card.querySelector('.tpl-select-chk');
+        if (chk) {
+          chk.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (chk.checked) state.selectedTemplateIds.add(tpl.id);
+            else state.selectedTemplateIds.delete(tpl.id);
+            renderTemplatesList();
+          });
+        }
+
         card.addEventListener('click', (e) => {
-          if (e.target.closest('.btn-del-tpl') || e.target.closest('.btn-rename-tpl') || e.target.closest('.btn-group-tpl')) return;
+          if (e.target.closest('.btn-del-tpl') || e.target.closest('.btn-rename-tpl') || e.target.closest('.btn-group-tpl') || e.target.closest('.tpl-select-chk')) return;
+          if (e.ctrlKey || e.metaKey) {
+            if (state.selectedTemplateIds.has(tpl.id)) state.selectedTemplateIds.delete(tpl.id);
+            else state.selectedTemplateIds.add(tpl.id);
+            renderTemplatesList();
+            return;
+          }
           loadTemplateToCanvas(tpl);
         });
 
@@ -2631,9 +2552,10 @@
         if (grpBtn) {
           grpBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            openAssignGroupModal(tpl.id);
+            openAssignGroupModal([tpl.id]);
           });
         }
+
         const renameBtn = card.querySelector('.btn-rename-tpl');
         if (renameBtn) {
           renameBtn.addEventListener('click', (e) => {
@@ -2670,6 +2592,7 @@
         if (delBtn) {
           delBtn.addEventListener('click', async (e) => {
             e.stopPropagation();
+            state.selectedTemplateIds.delete(tpl.id);
             state.templates = state.templates.filter(t => t.id !== tpl.id);
             await templateStore.removeItem(tpl.id);
             if (state.activeTemplateId === tpl.id && state.templates.length > 0) {
@@ -2813,13 +2736,12 @@
           document.getElementById('toggle-img-bw').checked = false;
           imgControls.classList.add('opacity-40', 'pointer-events-none');
         }
-      }
-      else if (obj.customType === 'text') {
+      } else if (obj.customType === 'text') {
         document.getElementById('inspector-title').textContent = 'Chỉnh sửa Văn Bản';
         textEl.classList.remove('hidden');
 
         document.getElementById('input-text-content').value = obj.text || '';
-        document.getElementById('select-text-font').value = obj.fontFamily || 'Inter';
+        document.getElementById('select-text-font').value = obj.fontFamily || 'Be Vietnam Pro';
         document.getElementById('input-text-size').value = Math.round(obj.fontSize || 48);
 
         const hex = new fabric.Color(obj.fill || '#ffffff').toHex();
@@ -2872,8 +2794,7 @@
           const bgHex = '#' + new fabric.Color(obj.textBackgroundColor).toHex();
           document.getElementById('input-text-bg-color').value = bgHex;
         }
-      }
-      else {
+      } else {
         document.getElementById('inspector-title').textContent = 'Thuộc tính Layer';
         genEl.classList.remove('hidden');
         document.getElementById('generic-layer-name').textContent = obj.customName || 'Layer';
@@ -2889,7 +2810,6 @@
     }
 
     function moveLayerToVisualIndex(draggedObj, targetVisualIndex) {
-      // Visual stack is reversed compared to fabric canvas objects array
       const topLevelObjs = state.canvas.getObjects().filter(o => o.customType);
       const currentVisual = topLevelObjs.slice().reverse();
       const fromVisual = currentVisual.indexOf(draggedObj);
@@ -2900,14 +2820,7 @@
       const boundedTarget = Math.max(0, Math.min(updatedVisual.length, targetVisualIndex));
       updatedVisual.splice(boundedTarget, 0, draggedObj);
 
-      // Convert back to bottom-to-top fabric stack order
       const desiredBottomToTop = updatedVisual.slice().reverse();
-
-      // Remove and re-insert in exact desired stack order while keeping linkedImage directly above its frame
-      desiredBottomToTop.forEach((o, idx) => {
-        state.canvas.moveTo(o, idx * 2);
-      });
-      // Second pass to guarantee exact relative order of all customType objects
       const orderedAll = [];
       desiredBottomToTop.forEach(o => {
         orderedAll.push(o);
@@ -2915,13 +2828,10 @@
           orderedAll.push(o.linkedImage);
         }
       });
-      // Preserve ghost preview if present
-      const currentAll = state.canvas.getObjects().slice();
-      currentAll.forEach(o => state.canvas.remove(o));
+
+      state.canvas.getObjects().slice().forEach(o => state.canvas.remove(o));
       orderedAll.forEach(o => state.canvas.add(o));
-      if (state.ghostPreviewImg) {
-        state.canvas.add(state.ghostPreviewImg);
-      }
+      if (state.ghostPreviewImg) state.canvas.add(state.ghostPreviewImg);
 
       state.canvas.requestRenderAll();
       renderLayersPanel();
@@ -2970,7 +2880,6 @@
           </div>
         `;
 
-        // Drag and Drop reordering events
         row.addEventListener('dragstart', (e) => {
           if (e.target.closest('input')) {
             e.preventDefault();
@@ -3018,7 +2927,6 @@
           row.classList.remove('opacity-50', 'layer-row-drag-over-top', 'layer-row-drag-over-bottom');
         });
 
-        // Select layer on click
         row.addEventListener('click', (e) => {
           if (e.target.closest('button') || e.target.closest('input')) return;
           if (state.workspacePanMode) toggleWorkspacePanMode(false);
@@ -3031,7 +2939,6 @@
           renderLayersPanel();
         });
 
-        // Inline rename helper
         const startInlineRename = (e) => {
           e.stopPropagation();
           const labelEl = row.querySelector('.layer-title-label');
@@ -3040,7 +2947,7 @@
           row.draggable = false;
           const input = document.createElement('input');
           input.type = 'text';
-          input.value = obj.customName || displayTitle;
+          input.value = obj.customType === 'text' ? (obj.text || displayTitle) : (obj.customName || displayTitle);
           input.className = 'w-full bg-studio-950 border border-indigo-500 rounded px-1.5 py-0.5 text-xs text-white focus:outline-none';
           labelEl.replaceWith(input);
           input.focus();
@@ -3052,7 +2959,9 @@
               obj.customName = trimmed;
               if (obj.customType === 'text') {
                 obj.set('text', trimmed);
-                document.getElementById('input-text-content').value = trimmed;
+                if (state.selectedObject === obj) {
+                  document.getElementById('input-text-content').value = trimmed;
+                }
                 state.canvas.requestRenderAll();
               }
               pushHistory();
@@ -3166,7 +3075,9 @@
       showToast(`Đã xuất file "${filename}.${format === 'jpeg' ? 'jpg' : 'png'}" thành công!`, 'success');
     }
 
-
+    /* ============================================================================
+     * DRAFTS QUEUE (LƯU BẢN NHÁP & XUẤT TOÀN BỘ BẢN NHÁP)
+     * ============================================================================ */
     function generateCanvasThumbnailDataUrl() {
       const prevZoom = state.viewportZoom;
       const prevW = state.canvas.getWidth();
@@ -3246,6 +3157,71 @@
       showToast('Đã xóa bản nháp.', 'info');
     }
 
+    async function exportAllDrafts() {
+      if (state.drafts.length === 0) {
+        showToast('Chưa có bản nháp nào để xuất.', 'warning');
+        return;
+      }
+
+      document.getElementById('drafts-modal').classList.add('hidden');
+      setLoading(true, `Đang xuất 1/${state.drafts.length} bản nháp...`);
+
+      // Lưu lại trạng thái canvas hiện tại để khôi phục sau khi xuất hàng loạt
+      const backupSnapshot = serializeCanvasState();
+      const backupW = state.nativeWidth;
+      const backupH = state.nativeHeight;
+      const backupTplId = state.activeTemplateId;
+      const backupDocName = document.getElementById('current-doc-name').textContent;
+
+      // Xuất theo thứ tự từ cũ đến mới
+      const draftsToExport = state.drafts.slice().reverse();
+
+      for (let i = 0; i < draftsToExport.length; i++) {
+        const d = draftsToExport[i];
+        setLoading(true, `Đang xuất ${i + 1}/${draftsToExport.length}: ${d.name}...`);
+
+        state.nativeWidth = d.width || 1200;
+        state.nativeHeight = d.height || 1600;
+        fitCanvasToWorkspace();
+        await restoreCanvasState(d.snapshot);
+
+        clearCanvasSelection();
+        const emptyFrames = state.canvas.getObjects().filter(o => o.customType === 'frame' && !o.linkedImage);
+        emptyFrames.forEach(f => f.set('visible', false));
+        state.canvas.requestRenderAll();
+
+        const multiplier = 1 / state.viewportZoom;
+        const dataURL = state.canvas.toDataURL({
+          format: 'jpeg',
+          quality: state.exportQuality,
+          multiplier
+        });
+
+        const safeName = (d.name || `Layout Auto ${state.exportSequence}`).replace(/[\\/:*?"<>|]+/g, '-');
+        const link = document.createElement('a');
+        link.download = `${safeName}.jpg`;
+        link.href = dataURL;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        // Khoảng nghỉ ngắn để trình duyệt không chặn tải xuống nhiều file liên tiếp
+        await new Promise(r => setTimeout(r, 260));
+      }
+
+      // Khôi phục lại workspace ban đầu
+      state.nativeWidth = backupW;
+      state.nativeHeight = backupH;
+      state.activeTemplateId = backupTplId;
+      document.getElementById('current-doc-name').textContent = backupDocName;
+      document.getElementById('current-doc-size').textContent = `${backupW} × ${backupH} px`;
+      fitCanvasToWorkspace();
+      await restoreCanvasState(backupSnapshot);
+
+      setLoading(false);
+      showToast(`Đã xuất thành công toàn bộ ${draftsToExport.length} bản nháp!`, 'success');
+    }
+
     function renderDraftsBadge() {
       const badge = document.getElementById('drafts-count-badge');
       if (badge) badge.textContent = String(state.drafts.length);
@@ -3254,16 +3230,19 @@
     function renderDraftsModal() {
       const container = document.getElementById('drafts-list-container');
       const summary = document.getElementById('drafts-summary-text');
+      const exportAllBtn = document.getElementById('btn-export-all-drafts');
       if (!container) return;
+
       renderDraftsBadge();
       if (summary) summary.textContent = `${state.drafts.length} bản nháp đang chờ xuất`;
+      if (exportAllBtn) exportAllBtn.disabled = state.drafts.length === 0;
 
       if (state.drafts.length === 0) {
         container.innerHTML = `
           <div class="text-center py-12 text-zinc-500 space-y-2">
             <i data-lucide="file-clock" class="w-9 h-9 mx-auto opacity-40"></i>
             <p class="text-xs font-medium text-zinc-400">Chưa có bản nháp nào được lưu</p>
-            <p class="text-[11px]">Nhấn "Lưu nháp" trên thanh trên cùng để lưu trạng thái ghép ảnh hiện tại và quay lại xuất sau.</p>
+            <p class="text-[11px]">Nhấn nút "Lưu nháp" trên thanh công cụ trên cùng để lưu phiên bản đang ghép dở.</p>
           </div>
         `;
         lucide.createIcons();
@@ -3304,7 +3283,10 @@
       lucide.createIcons();
     }
 
-    async function createLayoutGroup(rawName) {
+    /* ============================================================================
+     * LAYOUT GROUPS (TẠO, CHIA NHÓM ĐƠN LẺ & HÀNG LOẠT)
+     * ============================================================================ */
+    async function createLayoutGroup(rawName, silent = false) {
       const name = (rawName || '').trim();
       if (!name) return null;
       const groupObj = {
@@ -3315,7 +3297,7 @@
       await groupStore.setItem(groupObj.id, groupObj);
       renderLayoutGroupsChips();
       renderGroupManagerModal();
-      showToast(`Đã tạo nhóm layout "${name}".`, 'success');
+      if (!silent) showToast(`Đã tạo nhóm layout "${name}".`, 'success');
       return groupObj;
     }
 
@@ -3336,52 +3318,65 @@
       for (const tpl of state.templates) {
         if (tpl.groupId === groupId) {
           tpl.groupId = null;
-          if (!tpl.isBuiltIn) {
-            await templateStore.setItem(tpl.id, tpl);
-          }
+          if (!tpl.isBuiltIn) await templateStore.setItem(tpl.id, tpl);
         }
       }
-      if (state.activeGroupFilter === groupId) {
-        state.activeGroupFilter = 'ALL';
-      }
+      if (state.activeGroupFilter === groupId) state.activeGroupFilter = 'ALL';
       renderLayoutGroupsChips();
       renderGroupManagerModal();
       renderTemplatesList();
       showToast('Đã xóa nhóm layout.', 'info');
     }
 
-    async function assignTemplateToGroup(templateId, groupId) {
-      const tpl = state.templates.find(t => t.id === templateId);
-      if (!tpl) return;
-      tpl.groupId = groupId || null;
-      if (!tpl.isBuiltIn) {
-        try {
-          await templateStore.setItem(tpl.id, tpl);
-        } catch (err) {
-          console.warn('Không lưu được groupId cho template:', err);
+    async function assignTemplatesToGroup(templateIds, groupId) {
+      const ids = Array.isArray(templateIds) ? templateIds : [templateIds];
+      if (ids.length === 0) return;
+
+      let updatedCount = 0;
+      for (const id of ids) {
+        const tpl = state.templates.find(t => t.id === id);
+        if (!tpl) continue;
+        tpl.groupId = groupId || null;
+        updatedCount++;
+        if (!tpl.isBuiltIn) {
+          try {
+            await templateStore.setItem(tpl.id, tpl);
+          } catch (err) {
+            console.warn('Không lưu được groupId cho template:', err);
+          }
         }
       }
+
       document.getElementById('assign-group-modal').classList.add('hidden');
       renderTemplatesList();
       const grpName = groupId ? (state.layoutGroups.find(g => g.id === groupId)?.name || 'Nhóm') : 'Chưa phân nhóm';
-      showToast(`Đã chuyển "${tpl.name}" vào "${grpName}".`, 'success');
+      showToast(`Đã chuyển ${updatedCount} mẫu layout vào "${grpName}".`, 'success');
     }
 
-    function openAssignGroupModal(templateId) {
-      const tpl = state.templates.find(t => t.id === templateId);
-      if (!tpl) return;
-      state.assigningTemplateId = templateId;
-      document.getElementById('assign-group-title').textContent = `Nhóm cho: ${tpl.name}`;
+    function openAssignGroupModal(templateIds) {
+      const ids = Array.isArray(templateIds) ? templateIds : [templateIds];
+      if (ids.length === 0) return;
+      state.assignTargetTemplateIds = ids;
+
+      const titleEl = document.getElementById('assign-group-title');
+      if (ids.length === 1) {
+        const tpl = state.templates.find(t => t.id === ids[0]);
+        titleEl.textContent = `Nhóm cho: ${tpl ? tpl.name : 'Layout'}`;
+      } else {
+        titleEl.textContent = `Chia nhóm cho ${ids.length} mẫu layout`;
+      }
+
       const optionsBox = document.getElementById('assign-group-options');
       optionsBox.innerHTML = '';
 
+      const singleTpl = ids.length === 1 ? state.templates.find(t => t.id === ids[0]) : null;
       const items = [
         { id: null, label: 'Chưa phân nhóm' },
         ...state.layoutGroups.map(g => ({ id: g.id, label: g.name }))
       ];
 
       items.forEach(item => {
-        const isCurrent = (tpl.groupId || null) === item.id;
+        const isCurrent = singleTpl && (singleTpl.groupId || null) === item.id;
         const btn = document.createElement('button');
         btn.className = `w-full flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition ${isCurrent ? 'bg-indigo-600/20 border-indigo-500 text-white font-semibold' : 'bg-studio-850 border-studio-800 hover:border-studio-600 text-zinc-300'}`;
         btn.innerHTML = `
@@ -3391,7 +3386,7 @@
           </span>
           ${isCurrent ? '<i data-lucide="check" class="w-3.5 h-3.5 text-indigo-300 shrink-0"></i>' : ''}
         `;
-        btn.addEventListener('click', () => assignTemplateToGroup(templateId, item.id));
+        btn.addEventListener('click', () => assignTemplatesToGroup(state.assignTargetTemplateIds, item.id));
         optionsBox.appendChild(btn);
       });
 
@@ -3457,13 +3452,9 @@
         `;
         row.querySelector('.btn-grp-rename').addEventListener('click', () => {
           const nextName = prompt('Nhập tên nhóm mới:', grp.name);
-          if (nextName && nextName.trim()) {
-            renameLayoutGroup(grp.id, nextName.trim());
-          }
+          if (nextName && nextName.trim()) renameLayoutGroup(grp.id, nextName.trim());
         });
-        row.querySelector('.btn-grp-del').addEventListener('click', () => {
-          deleteLayoutGroup(grp.id);
-        });
+        row.querySelector('.btn-grp-del').addEventListener('click', () => deleteLayoutGroup(grp.id));
         list.appendChild(row);
       });
       lucide.createIcons();
@@ -3532,6 +3523,42 @@
         state.visibleTemplateLimit += 18;
         renderTemplatesList();
       });
+
+      // Batch selection toolbar actions
+      document.getElementById('btn-batch-assign-group').addEventListener('click', () => {
+        const ids = Array.from(state.selectedTemplateIds);
+        if (ids.length > 0) openAssignGroupModal(ids);
+      });
+
+      document.getElementById('btn-batch-delete-templates').addEventListener('click', async () => {
+        const ids = Array.from(state.selectedTemplateIds);
+        if (ids.length === 0) return;
+
+        let deletedCount = 0;
+        for (const id of ids) {
+          const tpl = state.templates.find(t => t.id === id);
+          if (tpl && !tpl.isBuiltIn) {
+            state.templates = state.templates.filter(t => t.id !== id);
+            await templateStore.removeItem(id);
+            deletedCount++;
+          }
+          state.selectedTemplateIds.delete(id);
+        }
+
+        if (deletedCount > 0) {
+          if (!state.templates.some(t => t.id === state.activeTemplateId) && state.templates.length > 0) {
+            await loadTemplateToCanvas(state.templates[0]);
+          } else {
+            renderTemplatesList();
+          }
+          showToast(`Đã xóa ${deletedCount} mẫu PSD đã chọn.`, 'info');
+        } else {
+          renderTemplatesList();
+          showToast('Các mẫu mặc định dựng sẵn không thể xóa.', 'warning');
+        }
+      });
+
+      document.getElementById('btn-batch-clear-selection').addEventListener('click', clearTemplateBatchSelection);
 
       document.querySelectorAll('.tag-chip').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -3613,7 +3640,7 @@
           originX: 'center',
           originY: 'center',
           fontSize: 64,
-          fontFamily: 'Inter',
+          fontFamily: 'Be Vietnam Pro',
           fontWeight: 'bold',
           fill: '#ffffff',
           paintFirst: 'stroke',
@@ -3649,6 +3676,16 @@
         const isTyping = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || (activeObj && activeObj.isEditing);
         if (isTyping) return;
 
+        // Ctrl + A: Chọn toàn bộ danh sách mẫu layout đang hiển thị trong Thư viện
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+          const isLibraryVisible = !document.getElementById('panel-layouts').classList.contains('hidden');
+          if (isLibraryVisible) {
+            e.preventDefault();
+            selectAllFilteredTemplates();
+            return;
+          }
+        }
+
         if (e.code === 'Space' && !state.isSpacePressed) {
           e.preventDefault();
           state.isSpacePressed = true;
@@ -3662,6 +3699,7 @@
           toggleWorkspacePanMode();
         } else if (e.key === 'Escape') {
           if (state.workspacePanMode) toggleWorkspacePanMode(false);
+          if (state.selectedTemplateIds.size > 0) clearTemplateBatchSelection();
           clearCanvasSelection();
         } else if (e.key === '0' && !e.ctrlKey && !e.metaKey) {
           e.preventDefault();
@@ -3742,9 +3780,7 @@
         const frame = state.selectedObject;
         if (!frame || !frame.linkedImage) return;
         await applyImageGrayscaleFilter(frame.linkedImage, e.target.checked);
-        if (state.ghostPreviewImg) {
-          syncGhostPreview(frame);
-        }
+        if (state.ghostPreviewImg) syncGhostPreview(frame);
         state.canvas.requestRenderAll();
         pushHistory();
       });
@@ -3986,11 +4022,7 @@
         const w = Number(document.getElementById('slider-text-stroke-width').value);
         const col = document.getElementById('input-text-stroke-color').value;
         document.getElementById('val-text-stroke-width').textContent = `${w}px`;
-        obj.set({
-          stroke: w > 0 ? col : null,
-          strokeWidth: w,
-          paintFirst: 'stroke'
-        });
+        obj.set({ stroke: w > 0 ? col : null, strokeWidth: w, paintFirst: 'stroke' });
         state.canvas.requestRenderAll();
       };
       document.getElementById('slider-text-stroke-width').addEventListener('input', updateTextStroke);
@@ -4025,13 +4057,10 @@
         const frame = createPhotoFrameObject({
           id: obj.customId,
           name: (obj.customName || 'Layer') + ' (Khung)',
-          left: obj.left,
-          top: obj.top,
+          left: obj.left, top: obj.top,
           width: obj.getScaledWidth(),
           height: obj.getScaledHeight(),
-          opacity: obj.opacity,
-          visible: obj.visible,
-          locked: false
+          opacity: obj.opacity, visible: obj.visible, locked: false
         });
         state.canvas.remove(obj);
         state.canvas.insertAt(frame, idx, false);
@@ -4097,8 +4126,9 @@
         pushHistory();
       });
 
+      // Drafts Queue Events
       document.getElementById('btn-save-draft-quick').addEventListener('click', () => saveCurrentDraft());
-      document.getElementById('btn-modal-save-current-draft').addEventListener('click', () => saveCurrentDraft());
+      document.getElementById('btn-export-all-drafts').addEventListener('click', exportAllDrafts);
       document.getElementById('btn-open-drafts').addEventListener('click', () => {
         renderDraftsModal();
         document.getElementById('drafts-modal').classList.remove('hidden');
@@ -4110,10 +4140,15 @@
         document.getElementById('drafts-modal').classList.add('hidden');
       });
 
-      document.getElementById('btn-create-group').addEventListener('click', () => {
+      // Layout Groups Events
+      document.getElementById('btn-create-group').addEventListener('click', async () => {
         const gName = prompt('Nhập tên nhóm layout mới:');
         if (gName && gName.trim()) {
-          createLayoutGroup(gName.trim());
+          const created = await createLayoutGroup(gName.trim());
+          // Nếu đang chọn nhiều mẫu layout bằng Ctrl+A thì gán luôn vào nhóm vừa tạo
+          if (created && state.selectedTemplateIds.size > 0) {
+            await assignTemplatesToGroup(Array.from(state.selectedTemplateIds), created.id);
+          }
         }
       });
       document.getElementById('btn-manage-groups').addEventListener('click', () => {
@@ -4131,31 +4166,42 @@
         }
       });
       document.getElementById('input-new-group-name').addEventListener('keydown', async (e) => {
-        if (e.key === 'Enter') {
-          const inp = e.target;
-          if (inp.value.trim()) {
-            await createLayoutGroup(inp.value.trim());
-            inp.value = '';
-          }
+        if (e.key === 'Enter' && e.target.value.trim()) {
+          await createLayoutGroup(e.target.value.trim());
+          e.target.value = '';
         }
       });
       document.getElementById('btn-close-assign-group').addEventListener('click', () => {
         document.getElementById('assign-group-modal').classList.add('hidden');
       });
+      document.getElementById('btn-quick-assign-create').addEventListener('click', async () => {
+        const inp = document.getElementById('input-quick-assign-new-group');
+        const name = inp.value.trim();
+        if (!name) return;
+        const created = await createLayoutGroup(name, true);
+        inp.value = '';
+        if (created) {
+          await assignTemplatesToGroup(state.assignTargetTemplateIds, created.id);
+        }
+      });
+      document.getElementById('input-quick-assign-new-group').addEventListener('keydown', async (e) => {
+        if (e.key === 'Enter') {
+          document.getElementById('btn-quick-assign-create').click();
+        }
+      });
 
+      // Single Export Modal Events
       document.getElementById('btn-open-export').addEventListener('click', () => {
         document.getElementById('export-resolution-info').textContent = `${state.nativeWidth} × ${state.nativeHeight} px`;
         document.getElementById('export-filename').value = `Layout Auto ${state.exportSequence}`;
         document.getElementById('export-modal').classList.remove('hidden');
       });
-
       document.getElementById('btn-close-export').addEventListener('click', () => {
         document.getElementById('export-modal').classList.add('hidden');
       });
       document.getElementById('btn-cancel-export').addEventListener('click', () => {
         document.getElementById('export-modal').classList.add('hidden');
       });
-
       document.querySelectorAll('.export-format-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('.export-format-btn').forEach(b => {
@@ -4166,13 +4212,11 @@
           document.getElementById('export-quality-group').classList.toggle('hidden', state.exportFormat === 'png');
         });
       });
-
       document.getElementById('export-quality-slider').addEventListener('input', (e) => {
         const q = Number(e.target.value);
         state.exportQuality = q / 100;
         document.getElementById('export-quality-val').textContent = `${q}%`;
       });
-
       document.getElementById('btn-confirm-export').addEventListener('click', exportFinalImage);
     }
 
