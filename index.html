@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PSD Studio — Tự động ghép ảnh & Quản lý Layout PSD</title>
+  <!-- Favicon SVG Data URI -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%239333ea'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='14' y='14' width='22' height='22' rx='4' fill='none' stroke='%23ffffff' stroke-width='3.5'/%3E%3Crect x='28' y='28' width='22' height='22' rx='4' fill='%23ffffff' fill-opacity='0.25' stroke='%23ffffff' stroke-width='3.5'/%3E%3Ccircle cx='21' cy='21' r='2.5' fill='%23ffffff'/%3E%3C/svg%3E" />
 
   <!-- Google Fonts: Inter & Playfair Display (cho mẫu mặc định) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -144,8 +146,8 @@
         <span>Hoán đổi ảnh</span>
       </button>
       <button id="btn-autofill-top" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/30 border border-indigo-500/30 transition">
-        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-        <span>Tự động điền ảnh</span>
+        <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+        <span>Auto-Fill Ngẫu Nhiên</span>
       </button>
     </div>
 
@@ -165,13 +167,14 @@
     <aside class="w-80 bg-studio-900 border-r border-studio-800 flex flex-col shrink-0 z-20">
       <!-- Tabs Switcher -->
       <div class="grid grid-cols-2 p-2 gap-1 bg-studio-950/60 border-b border-studio-800">
-        <button id="tab-btn-layouts" class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold bg-studio-800 text-white shadow transition">
-          <i data-lucide="layout-template" class="w-3.5 h-3.5 text-indigo-400"></i>
-          <span>Thư viện Layout</span>
+        <button id="tab-btn-layouts" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold bg-studio-800 text-white shadow transition">
+          <i data-lucide="layout-template" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
+          <span class="truncate">Thư viện</span>
+          <span id="layout-count-badge" class="px-1.5 py-0.2 text-[10px] rounded-full bg-indigo-500/20 text-indigo-300">2</span>
         </button>
-        <button id="tab-btn-photos" class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition relative">
-          <i data-lucide="images" class="w-3.5 h-3.5 text-emerald-400"></i>
-          <span>Kho Ảnh</span>
+        <button id="tab-btn-photos" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition relative">
+          <i data-lucide="images" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+          <span class="truncate">Kho Ảnh</span>
           <span id="photo-count-badge" class="px-1.5 py-0.2 text-[10px] rounded-full bg-studio-700 text-zinc-300">0</span>
         </button>
       </div>
@@ -180,34 +183,73 @@
       <div id="panel-layouts" class="flex-1 flex flex-col overflow-hidden">
         <!-- Upload PSD Zone -->
         <div class="p-3 border-b border-studio-800">
-          <label id="psd-dropzone" class="flex flex-col items-center justify-center p-3 border-2 border-dashed border-studio-700 hover:border-indigo-500 rounded-xl bg-studio-850/60 hover:bg-indigo-500/5 cursor-pointer transition group">
+          <label id="psd-dropzone" class="flex flex-col items-center justify-center p-2.5 border-2 border-dashed border-studio-700 hover:border-indigo-500 rounded-xl bg-studio-850/60 hover:bg-indigo-500/5 cursor-pointer transition group">
             <div class="flex items-center gap-2 text-xs font-medium text-zinc-300 group-hover:text-indigo-300">
               <i data-lucide="file-plus-2" class="w-4 h-4 text-indigo-400"></i>
               <span>Tải lên file .PSD mới</span>
             </div>
-            <span class="text-[11px] text-zinc-500 mt-1">Kéo thả hoặc chọn nhiều file PSD</span>
+            <span class="text-[11px] text-zinc-500 mt-0.5">Kéo thả hoặc chọn hàng loạt file PSD</span>
             <input type="file" id="input-psd-upload" accept=".psd" multiple class="hidden" />
           </label>
         </div>
 
-        <!-- Search & Filter Tags -->
+        <!-- Search, Sort, View Mode & Filter Tags -->
         <div class="p-3 space-y-2 border-b border-studio-800">
-          <div class="relative">
-            <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="layout-search" placeholder="Tìm kiếm mẫu layout..." class="w-full bg-studio-850 border border-studio-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-indigo-500" />
+          <div class="flex items-center gap-1.5">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="layout-search" placeholder="Tìm tên layout..." class="w-full bg-studio-850 border border-studio-700 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-indigo-500" />
+            </div>
+            <!-- View Mode Switcher (2 Col / 3 Col Compact / List) -->
+            <div class="flex bg-studio-850 p-0.5 rounded-lg border border-studio-700 shrink-0">
+              <button data-view="grid2" title="Lưới 2 cột" class="layout-view-btn active p-1.5 rounded-md bg-studio-700 text-white transition">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              </button>
+              <button data-view="grid3" title="Lưới thu gọn 3 cột" class="layout-view-btn p-1.5 rounded-md text-zinc-400 hover:text-white transition">
+                <i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i>
+              </button>
+              <button data-view="list" title="Danh sách chi tiết" class="layout-view-btn p-1.5 rounded-md text-zinc-400 hover:text-white transition">
+                <i data-lucide="list" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
           </div>
+
+          <!-- Sort & Frame Count Filter Row -->
+          <div class="grid grid-cols-2 gap-1.5">
+            <select id="layout-sort-select" class="bg-studio-850 border border-studio-700 rounded-lg px-2 py-1 text-[11px] text-zinc-300 focus:outline-none focus:border-indigo-500">
+              <option value="newest">Sắp xếp: Mới nhất</option>
+              <option value="name-asc">Tên: A → Z</option>
+              <option value="frames-desc">Nhiều khung nhất</option>
+              <option value="frames-asc">Ít khung nhất</option>
+            </select>
+            <select id="layout-frame-filter" class="bg-studio-850 border border-studio-700 rounded-lg px-2 py-1 text-[11px] text-zinc-300 focus:outline-none focus:border-indigo-500">
+              <option value="ALL">Số khung: Tất cả</option>
+              <option value="1">1 khung ảnh</option>
+              <option value="2-3">2 – 3 khung ảnh</option>
+              <option value="4+">4+ khung ảnh</option>
+            </select>
+          </div>
+
+          <!-- Orientation Tags -->
           <div class="flex flex-wrap gap-1" id="layout-tags-filter">
-            <button data-tag="ALL" class="tag-chip active px-2.5 py-1 rounded-md text-[11px] font-medium bg-indigo-600 text-white">Tất cả</button>
-            <button data-tag="Dọc" class="tag-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200">Dọc</button>
-            <button data-tag="Ngang" class="tag-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200">Ngang</button>
-            <button data-tag="Vuông" class="tag-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200">Vuông</button>
-            <button data-tag="Nhiều ảnh" class="tag-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200">Nhiều ảnh</button>
+            <button data-tag="ALL" class="tag-chip active px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-600 text-white">Tất cả</button>
+            <button data-tag="Dọc" class="tag-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200">Dọc</button>
+            <button data-tag="Ngang" class="tag-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200">Ngang</button>
+            <button data-tag="Vuông" class="tag-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200">Vuông</button>
           </div>
         </div>
 
-        <!-- Templates Grid -->
-        <div id="templates-list" class="flex-1 overflow-y-auto p-3 grid grid-cols-2 gap-3 content-start">
-          <!-- Rendered dynamically -->
+        <!-- Templates Scrollable Container -->
+        <div id="templates-scroll-area" class="flex-1 overflow-y-auto p-3 space-y-3">
+          <div id="templates-list" class="grid grid-cols-2 gap-3 content-start">
+            <!-- Rendered dynamically -->
+          </div>
+          <!-- Pagination / Load More -->
+          <div id="templates-load-more-wrap" class="hidden pt-1 pb-2 text-center">
+            <button id="btn-load-more-templates" class="w-full py-2 px-3 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs font-medium text-indigo-300 transition">
+              Tải thêm mẫu layout...
+            </button>
+          </div>
         </div>
       </div>
 
@@ -226,8 +268,8 @@
 
           <div class="grid grid-cols-2 gap-2">
             <button id="btn-autofill-sidebar" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow transition">
-              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
-              <span>Auto-Fill Khung</span>
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+              <span>Random Auto-Fill</span>
             </button>
             <button id="btn-clear-frames" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-zinc-300 text-xs font-medium transition">
               <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
@@ -257,6 +299,13 @@
         <i data-lucide="arrow-left-right" class="w-4 h-4 animate-pulse"></i>
         <span>Chế độ Hoán đổi: Click chọn Khung 1, sau đó click Khung 2 để đổi ảnh</span>
         <button id="btn-cancel-swap" class="bg-black/20 hover:bg-black/30 px-2 py-0.5 rounded-full text-[11px]">Thoát</button>
+      </div>
+
+      <!-- Inner Image Pan Mode Banner -->
+      <div id="inner-pan-banner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-indigo-600 text-white px-4 py-2 rounded-full shadow-xl flex items-center gap-3 text-xs font-medium">
+        <i data-lucide="move" class="w-4 h-4 animate-pulse"></i>
+        <span>Đang chỉnh vị trí ảnh trong khung: Kéo chuột để di chuyển ảnh</span>
+        <button id="btn-exit-inner-pan" class="bg-black/25 hover:bg-black/40 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">Xong</button>
       </div>
 
       <!-- Canvas Wrapper -->
@@ -318,7 +367,57 @@
             </div>
 
             <!-- Image Inside Frame Controls -->
-            <div id="frame-image-controls" class="space-y-3">
+            <div id="frame-image-controls" class="space-y-3.5">
+              <!-- Toggle Direct Image Pan Mode -->
+              <button id="btn-toggle-inner-pan" class="w-full py-2 px-3 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-200 text-xs font-semibold flex items-center justify-center gap-2 transition">
+                <i data-lucide="move" class="w-3.5 h-3.5"></i>
+                <span id="label-toggle-inner-pan">Kéo chỉnh vị trí ảnh trong khung</span>
+              </button>
+
+              <!-- 9-Direction Alignment Grid (3x3) & Fit Width/Height -->
+              <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-medium text-zinc-400">Căn vị trí ảnh (9 hướng)</span>
+                  <div class="flex gap-1">
+                    <button id="btn-img-fit-width" title="Vừa chiều rộng khung" class="px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-medium text-zinc-300 border border-studio-700 transition">Vừa rộng</button>
+                    <button id="btn-img-fit-height" title="Vừa chiều cao khung" class="px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-medium text-zinc-300 border border-studio-700 transition">Vừa cao</button>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                  <!-- 3x3 Alignment Matrix -->
+                  <div class="grid grid-cols-3 gap-1 bg-studio-900 p-1.5 rounded-lg border border-studio-700 shrink-0">
+                    <button data-align-pos="top-left" title="Trái - Trên" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
+                    <button data-align-pos="top-center" title="Giữa - Trên" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
+                    <button data-align-pos="top-right" title="Phải - Trên" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
+                    <button data-align-pos="center-left" title="Trái - Giữa" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
+                    <button data-align-pos="center-center" title="Chính Giữa" class="btn-img-align w-6 h-6 rounded bg-studio-800 hover:bg-indigo-600 text-indigo-300 hover:text-white flex items-center justify-center transition"><i data-lucide="crosshair" class="w-3 h-3"></i></button>
+                    <button data-align-pos="center-right" title="Phải - Giữa" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
+                    <button data-align-pos="bottom-left" title="Trái - Dưới" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
+                    <button data-align-pos="bottom-center" title="Giữa - Dưới" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
+                    <button data-align-pos="bottom-right" title="Phải - Dưới" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
+                  </div>
+
+                  <!-- Fine X/Y Offset Sliders -->
+                  <div class="flex-1 space-y-2">
+                    <div>
+                      <div class="flex justify-between text-[10px] text-zinc-400 mb-0.5">
+                        <span>Dịch Ngang (X)</span>
+                        <span id="val-img-offset-x" class="font-mono text-zinc-300">0px</span>
+                      </div>
+                      <input type="range" id="slider-img-offset-x" min="-600" max="600" value="0" class="w-full" />
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-[10px] text-zinc-400 mb-0.5">
+                        <span>Dịch Dọc (Y)</span>
+                        <span id="val-img-offset-y" class="font-mono text-zinc-300">0px</span>
+                      </div>
+                      <input type="range" id="slider-img-offset-y" min="-600" max="600" value="0" class="w-full" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <div class="flex justify-between text-xs mb-1">
                   <span class="text-zinc-400">Thu phóng ảnh (Zoom)</span>
@@ -350,7 +449,7 @@
                 Căn giữa & Lấp đầy khung (Reset Cover)
               </button>
 
-              <p class="text-[11px] text-zinc-500 italic">Mẹo: Kéo trực tiếp ảnh bên trong khung hoặc lăn chuột để tinh chỉnh vị trí.</p>
+              <p class="text-[11px] text-zinc-500 italic">Mẹo: Nhấn đúp vào khung đã có ảnh (hoặc giữ Alt + kéo) để di chuyển vùng ảnh hiển thị.</p>
             </div>
           </div>
 
@@ -561,6 +660,10 @@
       templates: [],
       activeTemplateId: null,
       activeTagFilter: 'ALL',
+      frameCountFilter: 'ALL',
+      sortBy: 'newest',
+      layoutViewMode: 'grid2', // 'grid2' | 'grid3' | 'list'
+      visibleTemplateLimit: 18,
       searchQuery: '',
       photoBin: [], // { id, name, dataUrl, width, height }
       canvas: null,
@@ -568,6 +671,8 @@
       nativeHeight: 1600,
       viewportZoom: 1,
       selectedObject: null,
+      innerPanMode: false,
+      ghostPreviewImg: null,
       swapMode: false,
       swapSourceFrame: null,
       history: [],
@@ -633,6 +738,7 @@
       const tpl1 = {
         id: 'mock-lookbook-vertical',
         name: 'Lookbook Minimalist (Dọc)',
+        createdAt: 2,
         width: 1200,
         height: 1600,
         tags: ['Dọc', 'Nhiều ảnh'],
@@ -734,6 +840,7 @@
       const tpl2 = {
         id: 'mock-editorial-square',
         name: 'Editorial Grid (Vuông)',
+        createdAt: 1,
         width: 1200,
         height: 1200,
         tags: ['Vuông', 'Nhiều ảnh'],
@@ -952,6 +1059,7 @@
             const templateObj = {
               id: 'tpl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
               name: file.name.replace(/\.psd$/i, ''),
+              createdAt: Date.now(),
               width,
               height,
               tags,
@@ -997,6 +1105,7 @@
       state.canvas.on('selection:created', handleSelectionChange);
       state.canvas.on('selection:updated', handleSelectionChange);
       state.canvas.on('selection:cleared', () => {
+        if (state.innerPanMode) toggleInnerPanMode(false);
         state.selectedObject = null;
         updateInspectorUI();
         renderLayersPanel();
@@ -1011,11 +1120,15 @@
         }
       });
 
-      // Double click vào khung ảnh để chọn ảnh nhanh nếu khung trống
+      // Double click vào khung ảnh: nếu trống thì mở chọn ảnh, nếu đã có ảnh thì bật/tắt chế độ kéo ảnh trong khung
       state.canvas.on('mouse:dblclick', (opt) => {
         const target = opt.target;
-        if (target && target.customType === 'frame' && !target.linkedImage) {
-          document.getElementById('input-replace-frame-photo').click();
+        if (target && target.customType === 'frame') {
+          if (!target.linkedImage) {
+            document.getElementById('input-replace-frame-photo').click();
+          } else {
+            toggleInnerPanMode(!state.innerPanMode);
+          }
         }
       });
 
@@ -1031,6 +1144,7 @@
           img.scaleX *= factor;
           img.scaleY *= factor;
           img.setCoords();
+          syncGhostPreview(target);
           state.canvas.requestRenderAll();
           updateInspectorUI();
         }
@@ -1346,6 +1460,7 @@
 
     function removePhotoFromFrame(frame) {
       if (!frame || frame.customType !== 'frame') return;
+      if (state.innerPanMode) toggleInnerPanMode(false);
       if (frame.linkedImage) {
         state.canvas.remove(frame.linkedImage);
         frame.linkedImage = null;
@@ -1365,9 +1480,169 @@
 
     /**
      * ============================================================================
-     * 7. TỰ ĐỘNG ĐIỀN ẢNH HÀNG LOẠT (AUTO-FILL) & HOÁN ĐỔI (SWAP)
+     * 6B. CĂN CHỈNH VỊ TRÍ ẢNH TRONG KHUNG (9 HƯỚNG, FIT WIDTH/HEIGHT, PAN & GHOST)
      * ============================================================================
      */
+    function toggleInnerPanMode(forceState) {
+      const frame = state.selectedObject;
+      const nextState = forceState !== undefined ? forceState : !state.innerPanMode;
+
+      if (nextState && (!frame || frame.customType !== 'frame' || !frame.linkedImage)) {
+        state.innerPanMode = false;
+        return;
+      }
+
+      state.innerPanMode = nextState;
+      const banner = document.getElementById('inner-pan-banner');
+      const btn = document.getElementById('btn-toggle-inner-pan');
+      const label = document.getElementById('label-toggle-inner-pan');
+
+      banner.classList.toggle('hidden', !state.innerPanMode);
+      if (btn && label) {
+        btn.classList.toggle('bg-indigo-600', state.innerPanMode);
+        btn.classList.toggle('text-white', state.innerPanMode);
+        label.textContent = state.innerPanMode ? 'Đang kéo ảnh (Nhấn để thoát)' : 'Kéo chỉnh vị trí ảnh trong khung';
+      }
+
+      if (state.innerPanMode && frame && frame.linkedImage) {
+        frame.lockMovementX = true;
+        frame.lockMovementY = true;
+        frame.set({ stroke: '#818cf8', strokeWidth: 3, strokeDashArray: [6, 4] });
+        showGhostPreview(frame);
+      } else {
+        clearGhostPreview();
+        state.canvas.getObjects().forEach(o => {
+          if (o.customType === 'frame') {
+            o.lockMovementX = false;
+            o.lockMovementY = false;
+            if (o.linkedImage) {
+              o.set({ strokeWidth: 0 });
+            }
+          }
+        });
+      }
+      state.canvas.requestRenderAll();
+    }
+
+    function showGhostPreview(frame) {
+      clearGhostPreview();
+      if (!frame || !frame.linkedImage) return;
+      const img = frame.linkedImage;
+      img.clone((cloned) => {
+        cloned.set({
+          clipPath: null,
+          opacity: 0.28,
+          selectable: false,
+          evented: false,
+          stroke: '#818cf8',
+          strokeWidth: 2
+        });
+        state.ghostPreviewImg = cloned;
+        const frameIdx = state.canvas.getObjects().indexOf(frame);
+        state.canvas.insertAt(cloned, Math.max(0, frameIdx), false);
+        state.canvas.requestRenderAll();
+      });
+    }
+
+    function syncGhostPreview(frame) {
+      if (!state.ghostPreviewImg || !frame || !frame.linkedImage) return;
+      const img = frame.linkedImage;
+      state.ghostPreviewImg.set({
+        left: img.left,
+        top: img.top,
+        scaleX: img.scaleX,
+        scaleY: img.scaleY,
+        angle: img.angle,
+        flipX: img.flipX,
+        flipY: img.flipY
+      });
+      state.ghostPreviewImg.setCoords();
+    }
+
+    function clearGhostPreview() {
+      if (state.ghostPreviewImg) {
+        state.canvas.remove(state.ghostPreviewImg);
+        state.ghostPreviewImg = null;
+      }
+    }
+
+    /**
+     * Căn chỉnh ảnh theo ma trận 9 hướng (top/center/bottom x left/center/right) bên trong khung
+     */
+    function alignImageInFrame(positionKey) {
+      const frame = state.selectedObject;
+      if (!frame || frame.customType !== 'frame' || !frame.linkedImage) return;
+
+      const img = frame.linkedImage;
+      const fW = frame.getScaledWidth();
+      const fH = frame.getScaledHeight();
+      const fCenter = frame.getCenterPoint();
+
+      const iW = img.getScaledWidth();
+      const iH = img.getScaledHeight();
+
+      const [vAlign, hAlign] = positionKey.split('-'); // vAlign: top|center|bottom, hAlign: left|center|right
+
+      let targetX = fCenter.x;
+      let targetY = fCenter.y;
+
+      if (hAlign === 'left') {
+        targetX = (fCenter.x - fW / 2) + iW / 2;
+      } else if (hAlign === 'right') {
+        targetX = (fCenter.x + fW / 2) - iW / 2;
+      }
+
+      if (vAlign === 'top') {
+        targetY = (fCenter.y - fH / 2) + iH / 2;
+      } else if (vAlign === 'bottom') {
+        targetY = (fCenter.y + fH / 2) - iH / 2;
+      }
+
+      img.set({ left: targetX, top: targetY });
+      img.setCoords();
+      syncGhostPreview(frame);
+      state.canvas.requestRenderAll();
+      updateInspectorUI();
+      pushHistory();
+    }
+
+    function fitImageDimensionInFrame(mode) {
+      const frame = state.selectedObject;
+      if (!frame || frame.customType !== 'frame' || !frame.linkedImage) return;
+
+      const img = frame.linkedImage;
+      const fW = frame.getScaledWidth();
+      const fH = frame.getScaledHeight();
+      const fCenter = frame.getCenterPoint();
+
+      const scale = mode === 'width' ? (fW / img.width) : (fH / img.height);
+      img.set({
+        left: fCenter.x,
+        top: fCenter.y,
+        scaleX: scale,
+        scaleY: scale
+      });
+      img.setCoords();
+      syncGhostPreview(frame);
+      state.canvas.requestRenderAll();
+      updateInspectorUI();
+      pushHistory();
+    }
+
+    /**
+     * ============================================================================
+     * 7. TỰ ĐỘNG ĐIỀN ẢNH NGẪU NHIÊN (RANDOM AUTO-FILL) & HOÁN ĐỔI (SWAP)
+     * ============================================================================
+     */
+    function shuffleArray(array) {
+      const arr = array.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
     async function autoFillPhotos() {
       if (state.photoBin.length === 0) {
         showToast('Kho ảnh đang trống! Vui lòng tải ảnh lên trước.', 'warning');
@@ -1381,21 +1656,25 @@
         return;
       }
 
-      // Ưu tiên điền vào các khung trống trước; nếu tất cả đã có ảnh thì thay mới toàn bộ
-      let targetFrames = frames.filter(f => !f.linkedImage);
-      if (targetFrames.length === 0) {
-        targetFrames = frames;
+      if (state.innerPanMode) toggleInnerPanMode(false);
+
+      // Tạo danh sách ảnh xáo trộn ngẫu nhiên cho TẤT CẢ các khung trong layout
+      let pool = [];
+      while (pool.length < frames.length) {
+        const shuffledBatch = shuffleArray(state.photoBin);
+        // Tránh trùng lặp ngay tại điểm nối giữa 2 vòng lặp nếu kho có >= 2 ảnh
+        if (pool.length > 0 && shuffledBatch.length > 1 && pool[pool.length - 1].id === shuffledBatch[0].id) {
+          shuffledBatch.push(shuffledBatch.shift());
+        }
+        pool = pool.concat(shuffledBatch);
       }
 
-      let count = 0;
-      for (let i = 0; i < targetFrames.length; i++) {
-        const photo = state.photoBin[i % state.photoBin.length];
-        await placePhotoIntoFrame(targetFrames[i], photo.dataUrl);
-        count++;
+      for (let i = 0; i < frames.length; i++) {
+        await placePhotoIntoFrame(frames[i], pool[i].dataUrl);
       }
 
       pushHistory();
-      showToast(`Đã tự động ghép ${count} ảnh vào khung!`, 'success');
+      showToast(`Đã điền ngẫu nhiên ${frames.length} ảnh vào tất cả khung!`, 'success');
     }
 
     function toggleSwapMode(forceState) {
@@ -1594,58 +1873,170 @@
       const btnL = document.getElementById('tab-btn-layouts');
       const btnP = document.getElementById('tab-btn-photos');
       if (isLayouts) {
-        btnL.className = 'flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold bg-studio-800 text-white shadow transition';
-        btnP.className = 'flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition relative';
+        btnL.className = 'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold bg-studio-800 text-white shadow transition';
+        btnP.className = 'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition relative';
       } else {
-        btnP.className = 'flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold bg-studio-800 text-white shadow transition relative';
-        btnL.className = 'flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
+        btnP.className = 'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold bg-studio-800 text-white shadow transition relative';
+        btnL.className = 'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
       }
+    }
+
+    function getFilteredAndSortedTemplates() {
+      const q = state.searchQuery.toLowerCase().trim();
+      const filtered = state.templates.filter(tpl => {
+        const matchSearch = !q || tpl.name.toLowerCase().includes(q);
+        const matchTag = state.activeTagFilter === 'ALL' || (tpl.tags && tpl.tags.includes(state.activeTagFilter));
+
+        const fCount = tpl.layers.filter(l => l.type === 'frame').length;
+        let matchFrames = true;
+        if (state.frameCountFilter === '1') matchFrames = fCount === 1;
+        else if (state.frameCountFilter === '2-3') matchFrames = fCount >= 2 && fCount <= 3;
+        else if (state.frameCountFilter === '4+') matchFrames = fCount >= 4;
+
+        return matchSearch && matchTag && matchFrames;
+      });
+
+      return filtered.sort((a, b) => {
+        if (state.sortBy === 'name-asc') return a.name.localeCompare(b.name, 'vi');
+        if (state.sortBy === 'frames-desc') {
+          return b.layers.filter(l => l.type === 'frame').length - a.layers.filter(l => l.type === 'frame').length;
+        }
+        if (state.sortBy === 'frames-asc') {
+          return a.layers.filter(l => l.type === 'frame').length - b.layers.filter(l => l.type === 'frame').length;
+        }
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
     }
 
     function renderTemplatesList() {
       const container = document.getElementById('templates-list');
+      const loadMoreWrap = document.getElementById('templates-load-more-wrap');
+      const countBadge = document.getElementById('layout-count-badge');
       container.innerHTML = '';
 
-      const filtered = state.templates.filter(tpl => {
-        const matchSearch = tpl.name.toLowerCase().includes(state.searchQuery.toLowerCase());
-        const matchTag = state.activeTagFilter === 'ALL' || (tpl.tags && tpl.tags.includes(state.activeTagFilter));
-        return matchSearch && matchTag;
-      });
+      if (countBadge) countBadge.textContent = state.templates.length;
 
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="col-span-2 text-center py-8 text-xs text-zinc-500">Không tìm thấy mẫu layout phù hợp</div>`;
+      // Áp dụng class bố cục theo chế độ hiển thị (2 cột / 3 cột / Danh sách)
+      if (state.layoutViewMode === 'grid3') {
+        container.className = 'grid grid-cols-3 gap-2 content-start';
+      } else if (state.layoutViewMode === 'list') {
+        container.className = 'flex flex-col gap-2';
+      } else {
+        container.className = 'grid grid-cols-2 gap-3 content-start';
+      }
+
+      const allFiltered = getFilteredAndSortedTemplates();
+
+      if (allFiltered.length === 0) {
+        loadMoreWrap.classList.add('hidden');
+        container.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-zinc-500">Không tìm thấy mẫu layout phù hợp</div>`;
         return;
       }
 
-      filtered.forEach(tpl => {
+      const visibleItems = allFiltered.slice(0, state.visibleTemplateLimit);
+      if (allFiltered.length > state.visibleTemplateLimit) {
+        loadMoreWrap.classList.remove('hidden');
+        document.getElementById('btn-load-more-templates').textContent = `Tải thêm mẫu (${allFiltered.length - state.visibleTemplateLimit} mẫu còn lại)`;
+      } else {
+        loadMoreWrap.classList.add('hidden');
+      }
+
+      const fragment = document.createDocumentFragment();
+
+      visibleItems.forEach(tpl => {
         const isActive = tpl.id === state.activeTemplateId;
-        const card = document.createElement('div');
-        card.className = `group relative rounded-xl overflow-hidden border transition cursor-pointer bg-studio-850 ${isActive ? 'border-indigo-500 ring-2 ring-indigo-500/30' : 'border-studio-800 hover:border-studio-600'}`;
-
         const frameCount = tpl.layers.filter(l => l.type === 'frame').length;
+        const card = document.createElement('div');
 
-        card.innerHTML = `
-          <div class="aspect-[3/4] bg-studio-950 overflow-hidden relative flex items-center justify-center">
-            <img src="${tpl.thumbnail}" alt="${tpl.name}" class="w-full h-full object-contain group-hover:scale-105 transition duration-300" />
-            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 backdrop-blur text-[10px] font-medium text-zinc-200">
-              ${frameCount} khung
-            </span>
-            ${!tpl.isBuiltIn ? `
-              <button data-del-id="${tpl.id}" title="Xóa mẫu PSD" class="btn-del-tpl opacity-0 group-hover:opacity-100 absolute top-1.5 right-1.5 p-1 rounded bg-rose-600/90 text-white hover:bg-rose-500 transition">
-                <i data-lucide="trash-2" class="w-3 h-3"></i>
+        if (state.layoutViewMode === 'list') {
+          card.className = `group flex items-center gap-2.5 p-2 rounded-xl border transition cursor-pointer bg-studio-850 ${isActive ? 'border-indigo-500 ring-1 ring-indigo-500/40 bg-indigo-500/5' : 'border-studio-800 hover:border-studio-600'}`;
+          card.innerHTML = `
+            <div class="w-11 h-14 rounded-lg bg-studio-950 overflow-hidden shrink-0 flex items-center justify-center border border-studio-800">
+              <img src="${tpl.thumbnail}" loading="lazy" alt="${tpl.name}" class="w-full h-full object-contain" />
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-medium text-zinc-200 truncate" title="${tpl.name}">${tpl.name}</div>
+              <div class="flex items-center gap-1.5 text-[10px] text-zinc-400 mt-1">
+                <span class="px-1.5 py-0.2 rounded bg-indigo-500/15 text-indigo-300 font-medium">${frameCount} khung</span>
+                <span>${tpl.width}×${tpl.height}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition shrink-0">
+              <button data-rename-id="${tpl.id}" title="Đổi tên mẫu" class="btn-rename-tpl p-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-zinc-300 hover:text-white">
+                <i data-lucide="pencil" class="w-3 h-3"></i>
               </button>
-            ` : ''}
-          </div>
-          <div class="p-2">
-            <div class="text-xs font-medium text-zinc-200 truncate" title="${tpl.name}">${tpl.name}</div>
-            <div class="text-[10px] text-zinc-500 mt-0.5">${tpl.width}×${tpl.height}</div>
-          </div>
-        `;
+              ${!tpl.isBuiltIn ? `
+                <button data-del-id="${tpl.id}" title="Xóa mẫu PSD" class="btn-del-tpl p-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                </button>
+              ` : ''}
+            </div>
+          `;
+        } else {
+          const isCompact = state.layoutViewMode === 'grid3';
+          card.className = `group relative rounded-xl overflow-hidden border transition cursor-pointer bg-studio-850 ${isActive ? 'border-indigo-500 ring-2 ring-indigo-500/30' : 'border-studio-800 hover:border-studio-600'}`;
+          card.innerHTML = `
+            <div class="aspect-[3/4] bg-studio-950 overflow-hidden relative flex items-center justify-center">
+              <img src="${tpl.thumbnail}" loading="lazy" alt="${tpl.name}" class="w-full h-full object-contain group-hover:scale-105 transition duration-300" />
+              <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/75 backdrop-blur text-[10px] font-medium text-zinc-200">
+                ${frameCount} ${isCompact ? '' : 'khung'}
+              </span>
+              <div class="opacity-0 group-hover:opacity-100 absolute top-1 right-1 flex gap-1 transition">
+                <button data-rename-id="${tpl.id}" title="Đổi tên" class="btn-rename-tpl p-1 rounded bg-black/75 text-zinc-200 hover:bg-indigo-600 hover:text-white transition">
+                  <i data-lucide="pencil" class="w-3 h-3"></i>
+                </button>
+                ${!tpl.isBuiltIn ? `
+                  <button data-del-id="${tpl.id}" title="Xóa mẫu PSD" class="btn-del-tpl p-1 rounded bg-rose-600/90 text-white hover:bg-rose-500 transition">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+            <div class="${isCompact ? 'p-1.5' : 'p-2'}">
+              <div class="${isCompact ? 'text-[11px]' : 'text-xs'} font-medium text-zinc-200 truncate" title="${tpl.name}">${tpl.name}</div>
+              ${!isCompact ? `<div class="text-[10px] text-zinc-500 mt-0.5">${tpl.width}×${tpl.height}</div>` : ''}
+            </div>
+          `;
+        }
 
         card.addEventListener('click', (e) => {
-          if (e.target.closest('.btn-del-tpl')) return;
+          if (e.target.closest('.btn-del-tpl') || e.target.closest('.btn-rename-tpl')) return;
           loadTemplateToCanvas(tpl);
         });
+
+        const renameBtn = card.querySelector('.btn-rename-tpl');
+        if (renameBtn) {
+          renameBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const titleEl = card.querySelector('[title]');
+            if (!titleEl) return;
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = tpl.name;
+            input.className = 'w-full bg-studio-950 border border-indigo-500 rounded px-1.5 py-0.5 text-xs text-white focus:outline-none';
+            titleEl.replaceWith(input);
+            input.focus();
+            input.select();
+
+            const commitRename = async () => {
+              const newName = input.value.trim() || tpl.name;
+              tpl.name = newName;
+              if (!tpl.isBuiltIn) {
+                await templateStore.setItem(tpl.id, tpl);
+              }
+              if (state.activeTemplateId === tpl.id) {
+                document.getElementById('current-doc-name').textContent = newName;
+              }
+              renderTemplatesList();
+            };
+
+            input.addEventListener('blur', commitRename);
+            input.addEventListener('keydown', (ev) => {
+              if (ev.key === 'Enter') input.blur();
+              if (ev.key === 'Escape') renderTemplatesList();
+            });
+          });
+        }
 
         const delBtn = card.querySelector('.btn-del-tpl');
         if (delBtn) {
@@ -1662,9 +2053,10 @@
           });
         }
 
-        container.appendChild(card);
+        fragment.appendChild(card);
       });
 
+      container.appendChild(fragment);
       lucide.createIcons();
     }
 
@@ -1772,6 +2164,19 @@
           imgControls.classList.remove('opacity-40', 'pointer-events-none');
 
           const img = obj.linkedImage;
+          const fCenter = obj.getCenterPoint();
+          const offX = Math.round(img.left - fCenter.x);
+          const offY = Math.round(img.top - fCenter.y);
+
+          const sliderX = document.getElementById('slider-img-offset-x');
+          const sliderY = document.getElementById('slider-img-offset-y');
+          if (sliderX && sliderY) {
+            sliderX.value = Math.max(-600, Math.min(600, offX));
+            sliderY.value = Math.max(-600, Math.min(600, offY));
+            document.getElementById('val-img-offset-x').textContent = `${offX}px`;
+            document.getElementById('val-img-offset-y').textContent = `${offY}px`;
+          }
+
           const relZoom = Math.round((img.scaleX / (img.baseCoverScale || 1)) * 100);
           document.getElementById('slider-img-zoom').value = Math.min(300, Math.max(20, relZoom));
           document.getElementById('val-img-zoom').textContent = `${relZoom}%`;
@@ -1969,16 +2374,49 @@
       // Tìm kiếm & lọc thẻ Layout
       document.getElementById('layout-search').addEventListener('input', (e) => {
         state.searchQuery = e.target.value;
+        state.visibleTemplateLimit = 18;
+        renderTemplatesList();
+      });
+
+      // Chuyển đổi chế độ hiển thị thư viện (Grid 2 cột / Grid 3 cột / Danh sách)
+      document.querySelectorAll('.layout-view-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.layout-view-btn').forEach(b => {
+            b.className = 'layout-view-btn p-1.5 rounded-md text-zinc-400 hover:text-white transition';
+          });
+          btn.className = 'layout-view-btn active p-1.5 rounded-md bg-studio-700 text-white transition';
+          state.layoutViewMode = btn.dataset.view;
+          renderTemplatesList();
+        });
+      });
+
+      // Sắp xếp & Lọc theo số khung
+      document.getElementById('layout-sort-select').addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        state.visibleTemplateLimit = 18;
+        renderTemplatesList();
+      });
+
+      document.getElementById('layout-frame-filter').addEventListener('change', (e) => {
+        state.frameCountFilter = e.target.value;
+        state.visibleTemplateLimit = 18;
+        renderTemplatesList();
+      });
+
+      // Nút tải thêm mẫu layout (Pagination)
+      document.getElementById('btn-load-more-templates').addEventListener('click', () => {
+        state.visibleTemplateLimit += 18;
         renderTemplatesList();
       });
 
       document.querySelectorAll('.tag-chip').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('.tag-chip').forEach(b => {
-            b.className = 'tag-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200';
+            b.className = 'tag-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200';
           });
-          btn.className = 'tag-chip active px-2.5 py-1 rounded-md text-[11px] font-medium bg-indigo-600 text-white';
+          btn.className = 'tag-chip active px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-600 text-white';
           state.activeTagFilter = btn.dataset.tag;
+          state.visibleTemplateLimit = 18;
           renderTemplatesList();
         });
       });
@@ -2178,19 +2616,69 @@
         const frame = state.selectedObject;
         if (!frame || !frame.photoDataUrl) return;
         await placePhotoIntoFrame(frame, frame.photoDataUrl);
+        if (state.innerPanMode) showGhostPreview(frame);
         pushHistory();
       });
 
-      // Kéo dịch chuyển (Pan) ảnh bên trong khung bằng chuột khi giữ phím Alt hoặc kéo trực tiếp nếu khung đã khóa vị trí
+      // Nút bật/tắt chế độ kéo chỉnh vị trí ảnh trong khung
+      document.getElementById('btn-toggle-inner-pan').addEventListener('click', () => {
+        toggleInnerPanMode();
+      });
+      document.getElementById('btn-exit-inner-pan').addEventListener('click', () => {
+        toggleInnerPanMode(false);
+      });
+
+      // Căn chỉnh 9 hướng & Fit Width / Height
+      document.querySelectorAll('.btn-img-align').forEach(btn => {
+        btn.addEventListener('click', () => {
+          alignImageInFrame(btn.dataset.alignPos);
+        });
+      });
+
+      document.getElementById('btn-img-fit-width').addEventListener('click', () => {
+        fitImageDimensionInFrame('width');
+      });
+
+      document.getElementById('btn-img-fit-height').addEventListener('click', () => {
+        fitImageDimensionInFrame('height');
+      });
+
+      // Thanh trượt dịch chuyển X / Y ảnh trong khung
+      document.getElementById('slider-img-offset-x').addEventListener('input', (e) => {
+        const frame = state.selectedObject;
+        if (!frame || !frame.linkedImage) return;
+        const offX = Number(e.target.value);
+        document.getElementById('val-img-offset-x').textContent = `${offX}px`;
+        const fCenter = frame.getCenterPoint();
+        frame.linkedImage.set('left', fCenter.x + offX);
+        frame.linkedImage.setCoords();
+        syncGhostPreview(frame);
+        state.canvas.requestRenderAll();
+      });
+
+      document.getElementById('slider-img-offset-y').addEventListener('input', (e) => {
+        const frame = state.selectedObject;
+        if (!frame || !frame.linkedImage) return;
+        const offY = Number(e.target.value);
+        document.getElementById('val-img-offset-y').textContent = `${offY}px`;
+        const fCenter = frame.getCenterPoint();
+        frame.linkedImage.set('top', fCenter.y + offY);
+        frame.linkedImage.setCoords();
+        syncGhostPreview(frame);
+        state.canvas.requestRenderAll();
+      });
+
+      // Kéo dịch chuyển (Pan) ảnh bên trong khung bằng chuột khi bật Inner Pan Mode hoặc giữ phím Alt
       let isPanningImage = false;
       let panStart = { x: 0, y: 0 };
       state.canvas.on('mouse:down', (opt) => {
         const target = opt.target;
-        if (target && target.customType === 'frame' && target.linkedImage && opt.e.altKey) {
+        if (target && target.customType === 'frame' && target.linkedImage && (state.innerPanMode || opt.e.altKey)) {
           isPanningImage = true;
           target.lockMovementX = true;
           target.lockMovementY = true;
           panStart = { x: opt.e.clientX, y: opt.e.clientY };
+          if (!state.ghostPreviewImg) showGhostPreview(target);
         }
       });
       state.canvas.on('mouse:move', (opt) => {
@@ -2202,13 +2690,19 @@
         img.left += dx;
         img.top += dy;
         img.setCoords();
+        syncGhostPreview(state.selectedObject);
+        updateInspectorUI();
         state.canvas.requestRenderAll();
       });
       state.canvas.on('mouse:up', () => {
         if (isPanningImage && state.selectedObject) {
           isPanningImage = false;
-          state.selectedObject.lockMovementX = false;
-          state.selectedObject.lockMovementY = false;
+          if (!state.innerPanMode) {
+            state.selectedObject.lockMovementX = false;
+            state.selectedObject.lockMovementY = false;
+            clearGhostPreview();
+            state.canvas.requestRenderAll();
+          }
           pushHistory();
         }
       });
