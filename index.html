@@ -7,7 +7,7 @@
   <!-- Favicon SVG Data URI -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%239333ea'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='14' y='14' width='22' height='22' rx='4' fill='none' stroke='%23ffffff' stroke-width='3.5'/%3E%3Crect x='28' y='28' width='22' height='22' rx='4' fill='%23ffffff' fill-opacity='0.25' stroke='%23ffffff' stroke-width='3.5'/%3E%3Ccircle cx='21' cy='21' r='2.5' fill='%23ffffff'/%3E%3C/svg%3E" />
 
-  <!-- Google Fonts: Inter & Playfair Display (cho mẫu mặc định) -->
+  <!-- Google Fonts: Inter, Montserrat & Playfair Display -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@400;600;800&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -77,12 +77,20 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #3f3f4a;
     }
-    /* Checkerboard background for transparent canvas area */
+    /* Dot grid background for workspace */
     .canvas-workspace-bg {
       background-color: #0d0d10;
-      background-image: 
-        radial-gradient(#24242c 1px, transparent 1px);
+      background-image: radial-gradient(#24242c 1px, transparent 1px);
       background-size: 20px 20px;
+    }
+    /* Pan cursor states */
+    .workspace-pan-ready,
+    .workspace-pan-ready * {
+      cursor: grab !important;
+    }
+    .workspace-panning,
+    .workspace-panning * {
+      cursor: grabbing !important;
     }
     /* Range slider styling */
     input[type="range"] {
@@ -124,6 +132,8 @@
           <span id="current-doc-name" class="truncate max-w-[200px] font-medium text-zinc-300">Lookbook Minimalist (Dọc)</span>
           <span>•</span>
           <span id="current-doc-size">1200 × 1600 px</span>
+          <span>•</span>
+          <span id="current-doc-frames" class="text-indigo-300 font-medium">3 khung</span>
         </div>
       </div>
     </div>
@@ -151,7 +161,7 @@
       </button>
     </div>
 
-    <!-- Right Export & Help -->
+    <!-- Right Export -->
     <div class="flex items-center gap-2">
       <button id="btn-open-export" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition">
         <i data-lucide="download" class="w-4 h-4"></i>
@@ -200,7 +210,7 @@
               <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
               <input type="text" id="layout-search" placeholder="Tìm tên layout..." class="w-full bg-studio-850 border border-studio-700 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-indigo-500" />
             </div>
-            <!-- View Mode Switcher (2 Col / 3 Col Compact / List) -->
+            <!-- View Mode Switcher -->
             <div class="flex bg-studio-850 p-0.5 rounded-lg border border-studio-700 shrink-0">
               <button data-view="grid2" title="Lưới 2 cột" class="layout-view-btn active p-1.5 rounded-md bg-studio-700 text-white transition">
                 <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
@@ -244,7 +254,6 @@
           <div id="templates-list" class="grid grid-cols-2 gap-3 content-start">
             <!-- Rendered dynamically -->
           </div>
-          <!-- Pagination / Load More -->
           <div id="templates-load-more-wrap" class="hidden pt-1 pb-2 text-center">
             <button id="btn-load-more-templates" class="w-full py-2 px-3 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs font-medium text-indigo-300 transition">
               Tải thêm mẫu layout...
@@ -293,7 +302,7 @@
 
     <!-- CENTER WORKSPACE: CANVAS EDITOR -->
     <section id="workspace-container" class="flex-1 relative canvas-workspace-bg flex items-center justify-center overflow-hidden">
-      
+
       <!-- Swap Mode Banner -->
       <div id="swap-banner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-emerald-600 text-white px-4 py-2 rounded-full shadow-xl flex items-center gap-3 text-xs font-medium">
         <i data-lucide="arrow-left-right" class="w-4 h-4 animate-pulse"></i>
@@ -308,30 +317,49 @@
         <button id="btn-exit-inner-pan" class="bg-black/25 hover:bg-black/40 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">Xong</button>
       </div>
 
-      <!-- Canvas Wrapper -->
-      <div id="canvas-wrapper" class="shadow-2xl shadow-black/80 ring-1 ring-white/10 transition-transform duration-75">
+      <!-- Workspace Pan Mode Banner -->
+      <div id="workspace-pan-banner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-amber-600 text-white px-4 py-2 rounded-full shadow-xl flex items-center gap-3 text-xs font-medium">
+        <i data-lucide="hand" class="w-4 h-4"></i>
+        <span>Chế độ Bàn tay (H): Kéo chuột để di chuyển layout • Lăn chuột để Zoom</span>
+        <button id="btn-exit-workspace-pan" class="bg-black/25 hover:bg-black/40 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">Thoát (V)</button>
+      </div>
+
+      <!-- Canvas Wrapper (Transformable for smooth Pan) -->
+      <div id="canvas-wrapper" class="shadow-2xl shadow-black/80 ring-1 ring-white/10 will-change-transform">
         <canvas id="studio-canvas"></canvas>
       </div>
 
-      <!-- Bottom Floating Zoom & Viewport Controls -->
-      <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 bg-studio-900/90 backdrop-blur-md border border-studio-700/80 px-3 py-1.5 rounded-full shadow-xl flex items-center gap-2">
-        <button id="btn-zoom-out" title="Thu nhỏ vùng nhìn" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-300 transition">
+      <!-- Bottom Floating Pan & Zoom Viewport Controls -->
+      <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 bg-studio-900/95 backdrop-blur-md border border-studio-700/80 px-2.5 py-1.5 rounded-full shadow-xl flex items-center gap-1.5">
+        <!-- Hand / Pan Tool Toggle -->
+        <button id="btn-toggle-hand" title="Kéo xem layout (Phím H hoặc giữ Space + Kéo)" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full hover:bg-studio-700 text-zinc-300 text-[11px] font-medium transition">
+          <i data-lucide="hand" class="w-3.5 h-3.5"></i>
+          <span>Kéo xem</span>
+        </button>
+        <div class="w-[1px] h-4 bg-studio-700"></div>
+        <button id="btn-zoom-out" title="Thu nhỏ vùng nhìn (Ctrl + -)" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-300 transition">
           <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
         </button>
-        <span id="zoom-level-text" class="text-xs font-mono text-zinc-200 min-w-[46px] text-center">100%</span>
-        <button id="btn-zoom-in" title="Phóng to vùng nhìn" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-300 transition">
+        <button id="zoom-level-text" title="Nhấn để đặt về 100%" class="text-xs font-mono text-zinc-200 min-w-[48px] text-center hover:text-indigo-300 transition">100%</button>
+        <button id="btn-zoom-in" title="Phóng to vùng nhìn (Ctrl + +)" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-300 transition">
           <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
         </button>
         <div class="w-[1px] h-4 bg-studio-700"></div>
-        <button id="btn-zoom-fit" title="Vừa màn hình" class="px-2 py-1 rounded-full hover:bg-studio-700 text-[11px] font-medium text-zinc-300 transition">
-          Vừa khung
+        <button id="btn-zoom-fit" title="Căn giữa & Vừa màn hình (Phím 0)" class="flex items-center gap-1 px-2.5 py-1 rounded-full hover:bg-studio-700 text-[11px] font-medium text-zinc-300 transition">
+          <i data-lucide="maximize-2" class="w-3 h-3"></i>
+          <span>Vừa khung</span>
         </button>
+      </div>
+
+      <!-- Subtle Pan/Zoom Shortcut Hint -->
+      <div class="hidden lg:flex absolute bottom-4 right-4 z-10 text-[10px] text-zinc-500 bg-studio-950/70 border border-studio-800/80 px-2.5 py-1 rounded-full pointer-events-none">
+        Giữ <span class="text-zinc-300 font-mono mx-1">Space</span> + Kéo để di chuyển • <span class="text-zinc-300 font-mono mx-1">Ctrl</span> + Lăn chuột để Zoom
       </div>
     </section>
 
     <!-- RIGHT SIDEBAR: CONTEXTUAL INSPECTOR & LAYERS -->
     <aside class="w-80 bg-studio-900 border-l border-studio-800 flex flex-col shrink-0 z-20">
-      
+
       <!-- Top Half: Contextual Properties Inspector -->
       <div class="flex-1 flex flex-col overflow-hidden border-b border-studio-800">
         <div class="px-4 py-2.5 bg-studio-950/60 border-b border-studio-800 flex items-center justify-between">
@@ -368,7 +396,6 @@
 
             <!-- Image Inside Frame Controls -->
             <div id="frame-image-controls" class="space-y-3.5">
-              <!-- Toggle Direct Image Pan Mode -->
               <button id="btn-toggle-inner-pan" class="w-full py-2 px-3 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-200 text-xs font-semibold flex items-center justify-center gap-2 transition">
                 <i data-lucide="move" class="w-3.5 h-3.5"></i>
                 <span id="label-toggle-inner-pan">Kéo chỉnh vị trí ảnh trong khung</span>
@@ -385,7 +412,6 @@
                 </div>
 
                 <div class="flex items-center gap-3">
-                  <!-- 3x3 Alignment Matrix -->
                   <div class="grid grid-cols-3 gap-1 bg-studio-900 p-1.5 rounded-lg border border-studio-700 shrink-0">
                     <button data-align-pos="top-left" title="Trái - Trên" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
                     <button data-align-pos="top-center" title="Giữa - Trên" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
@@ -398,7 +424,6 @@
                     <button data-align-pos="bottom-right" title="Phải - Dưới" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
                   </div>
 
-                  <!-- Fine X/Y Offset Sliders -->
                   <div class="flex-1 space-y-2">
                     <div>
                       <div class="flex justify-between text-[10px] text-zinc-400 mb-0.5">
@@ -453,7 +478,7 @@
             </div>
           </div>
 
-          <!-- TEXT INSPECTOR -->
+          <!-- TEXT INSPECTOR WITH EFFECTS -->
           <div id="inspector-text" class="hidden space-y-3.5">
             <div>
               <label class="block text-[11px] text-zinc-400 mb-1">Nội dung văn bản</label>
@@ -524,6 +549,101 @@
                 <input type="range" id="slider-line-height" min="0.7" max="2.5" step="0.05" value="1.2" class="w-full" />
               </div>
             </div>
+
+            <!-- TEXT EFFECTS SECTION -->
+            <div class="pt-3 border-t border-studio-800 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-300 flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span>Hiệu ứng chữ</span>
+                </span>
+              </div>
+
+              <!-- Quick Effect Presets -->
+              <div class="grid grid-cols-3 gap-1.5">
+                <button data-preset="none" class="btn-text-preset py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[11px] text-zinc-300 transition">Gốc</button>
+                <button data-preset="soft-shadow" class="btn-text-preset py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[11px] text-zinc-200 transition">Bóng mềm</button>
+                <button data-preset="hard-3d" class="btn-text-preset py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[11px] text-zinc-200 transition">Nổi 3D</button>
+                <button data-preset="outline" class="btn-text-preset py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[11px] text-zinc-200 transition">Viền nổi</button>
+                <button data-preset="neon" class="btn-text-preset py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[11px] text-cyan-300 transition">Neon Glow</button>
+                <button data-preset="highlight" class="btn-text-preset py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[11px] text-amber-300 transition">Nền nổi</button>
+              </div>
+
+              <!-- Drop Shadow Controls -->
+              <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800 space-y-2.5">
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span class="text-xs font-medium text-zinc-200">Đổ bóng (Drop Shadow)</span>
+                  <input type="checkbox" id="toggle-text-shadow" class="accent-indigo-500 w-4 h-4 rounded cursor-pointer" />
+                </label>
+
+                <div id="text-shadow-controls" class="space-y-2 pt-1 opacity-40 pointer-events-none transition">
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <span class="block text-[10px] text-zinc-400 mb-1">Màu bóng</span>
+                      <div class="flex items-center gap-1.5 bg-studio-900 border border-studio-700 rounded-lg px-2 py-1">
+                        <input type="color" id="input-shadow-color" value="#000000" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0" />
+                        <span id="shadow-color-hex" class="text-[10px] font-mono text-zinc-300">#000000</span>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-[10px] text-zinc-400 mb-1">
+                        <span>Đậm nhạt</span>
+                        <span id="val-shadow-opacity" class="font-mono text-zinc-300">70%</span>
+                      </div>
+                      <input type="range" id="slider-shadow-opacity" min="5" max="100" value="70" class="w-full mt-1" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex justify-between text-[10px] text-zinc-400 mb-0.5">
+                      <span>Độ nhòe (Blur)</span>
+                      <span id="val-shadow-blur" class="font-mono text-zinc-300">12px</span>
+                    </div>
+                    <input type="range" id="slider-shadow-blur" min="0" max="60" value="12" class="w-full" />
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <div class="flex justify-between text-[10px] text-zinc-400 mb-0.5">
+                        <span>Lệch X</span>
+                        <span id="val-shadow-x" class="font-mono text-zinc-300">4px</span>
+                      </div>
+                      <input type="range" id="slider-shadow-x" min="-50" max="50" value="4" class="w-full" />
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-[10px] text-zinc-400 mb-0.5">
+                        <span>Lệch Y</span>
+                        <span id="val-shadow-y" class="font-mono text-zinc-300">6px</span>
+                      </div>
+                      <input type="range" id="slider-shadow-y" min="-50" max="50" value="6" class="w-full" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stroke / Outline Controls -->
+              <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-zinc-200">Viền chữ (Outline)</span>
+                  <span id="val-text-stroke-width" class="text-[11px] font-mono text-zinc-400">0px</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="color" id="input-text-stroke-color" value="#000000" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0 shrink-0" />
+                  <input type="range" id="slider-text-stroke-width" min="0" max="20" step="0.5" value="0" class="flex-1" />
+                </div>
+              </div>
+
+              <!-- Text Background Highlight Controls -->
+              <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800 space-y-2">
+                <div class="flex items-center justify-between">
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" id="toggle-text-bg" class="accent-indigo-500 w-4 h-4 rounded cursor-pointer" />
+                    <span class="text-xs font-medium text-zinc-200">Nền chữ (Highlight)</span>
+                  </label>
+                  <input type="color" id="input-text-bg-color" value="#18181b" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- GENERIC / DECORATIVE LAYER INSPECTOR -->
@@ -538,7 +658,7 @@
             </div>
           </div>
 
-          <!-- COMMON LAYER OPACITY (Shown when any object selected) -->
+          <!-- COMMON LAYER OPACITY -->
           <div id="inspector-common-opacity" class="hidden pt-2 border-t border-studio-800">
             <div class="flex justify-between text-xs mb-1">
               <span class="text-zinc-400">Độ mờ Layer (Opacity)</span>
@@ -662,14 +782,20 @@
       activeTagFilter: 'ALL',
       frameCountFilter: 'ALL',
       sortBy: 'newest',
-      layoutViewMode: 'grid2', // 'grid2' | 'grid3' | 'list'
+      layoutViewMode: 'grid2',
       visibleTemplateLimit: 18,
       searchQuery: '',
-      photoBin: [], // { id, name, dataUrl, width, height }
+      photoBin: [],
       canvas: null,
       nativeWidth: 1200,
       nativeHeight: 1600,
       viewportZoom: 1,
+      panX: 0,
+      panY: 0,
+      workspacePanMode: false,
+      isSpacePressed: false,
+      isWorkspacePanning: false,
+      workspacePanStart: { x: 0, y: 0 },
       selectedObject: null,
       innerPanMode: false,
       ghostPreviewImg: null,
@@ -680,12 +806,12 @@
       isHistoryRestoring: false,
       exportFormat: 'jpeg',
       exportQuality: 0.95,
-      customFonts: [] // { name, dataUrl }
+      customFonts: []
     };
 
     /**
      * ============================================================================
-     * 3. TIỆN ÍCH GIAO DIỆN (TOAST & LOADING)
+     * 3. TIỆN ÍCH GIAO DIỆN & MÀU SẮC
      * ============================================================================
      */
     function showToast(message, type = 'info') {
@@ -717,13 +843,35 @@
       overlay.classList.toggle('hidden', !isLoading);
     }
 
+    function hexToRgba(hex, alpha = 1) {
+      const clean = (hex || '#000000').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+      const num = parseInt(full, 16);
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function parseColorToHexAndAlpha(colorStr) {
+      if (!colorStr) return { hex: '#000000', alpha: 0.7 };
+      try {
+        const fc = new fabric.Color(colorStr);
+        const src = fc.getSource();
+        const hex = '#' + fc.toHex().toUpperCase();
+        const alpha = src.length >= 4 ? Number(src[3]) : 1;
+        return { hex, alpha };
+      } catch {
+        return { hex: '#000000', alpha: 0.7 };
+      }
+    }
+
     /**
      * ============================================================================
      * 4. TẠO SẴN 2 MẪU LAYOUT MẶC ĐỊNH (MOCK TEMPLATES)
      * ============================================================================
      */
     function createMockTemplates() {
-      // Tạo thumbnail bằng offscreen canvas
       function makeThumb(w, h, drawFn) {
         const c = document.createElement('canvas');
         c.width = 240;
@@ -734,7 +882,6 @@
         return c.toDataURL('image/png');
       }
 
-      // MẪU 1: Lookbook Thời Trang (Dọc 1200x1600 - 3 khung ảnh)
       const tpl1 = {
         id: 'mock-lookbook-vertical',
         name: 'Lookbook Minimalist (Dọc)',
@@ -756,87 +903,49 @@
         }),
         layers: [
           {
-            id: 'bg-1',
-            name: 'Nền giấy Kem',
-            type: 'shape',
+            id: 'bg-1', name: 'Nền giấy Kem', type: 'shape',
             left: 0, top: 0, width: 1200, height: 1600,
-            fill: '#f4f1ea',
-            opacity: 1, visible: true, locked: true
+            fill: '#f4f1ea', opacity: 1, visible: true, locked: true
           },
           {
-            id: 'frame-main',
-            name: 'Khung Ảnh Chính',
-            type: 'frame',
+            id: 'frame-main', name: 'Khung Ảnh Chính', type: 'frame',
             left: 80, top: 270, width: 1040, height: 670,
-            fill: '#e2dcd0',
-            opacity: 1, visible: true, locked: false
+            fill: '#e2dcd0', opacity: 1, visible: true, locked: false
           },
           {
-            id: 'frame-sub-1',
-            name: 'Khung Ảnh Phụ Trái',
-            type: 'frame',
+            id: 'frame-sub-1', name: 'Khung Ảnh Phụ Trái', type: 'frame',
             left: 80, top: 980, width: 500, height: 480,
-            fill: '#e2dcd0',
-            opacity: 1, visible: true, locked: false
+            fill: '#e2dcd0', opacity: 1, visible: true, locked: false
           },
           {
-            id: 'frame-sub-2',
-            name: 'Khung Ảnh Phụ Phải',
-            type: 'frame',
+            id: 'frame-sub-2', name: 'Khung Ảnh Phụ Phải', type: 'frame',
             left: 620, top: 980, width: 500, height: 480,
-            fill: '#e2dcd0',
+            fill: '#e2dcd0', opacity: 1, visible: true, locked: false
+          },
+          {
+            id: 'txt-title', name: 'Tiêu đề Bộ Sưu Tập', type: 'text',
+            text: 'AUTUMN EDIT 2026', left: 80, top: 95,
+            fontSize: 74, fontFamily: 'Playfair Display', fontWeight: 'bold',
+            fill: '#1c1917', textAlign: 'left', charSpacing: 60, lineHeight: 1.1,
             opacity: 1, visible: true, locked: false
           },
           {
-            id: 'txt-title',
-            name: 'Tiêu đề Bộ Sưu Tập',
-            type: 'text',
-            text: 'AUTUMN EDIT 2026',
-            left: 80, top: 95,
-            fontSize: 74,
-            fontFamily: 'Playfair Display',
-            fontWeight: 'bold',
-            fill: '#1c1917',
-            textAlign: 'left',
-            charSpacing: 60,
-            lineHeight: 1.1,
+            id: 'txt-sub', name: 'Mô tả ngắn', type: 'text',
+            text: 'STUDIO LOOKBOOK • MINIMALIST ARCHIVE', left: 82, top: 195,
+            fontSize: 24, fontFamily: 'Inter', fontWeight: 'normal',
+            fill: '#78716c', textAlign: 'left', charSpacing: 180, lineHeight: 1.2,
             opacity: 1, visible: true, locked: false
           },
           {
-            id: 'txt-sub',
-            name: 'Mô tả ngắn',
-            type: 'text',
-            text: 'STUDIO LOOKBOOK • MINIMALIST ARCHIVE',
-            left: 82, top: 195,
-            fontSize: 24,
-            fontFamily: 'Inter',
-            fontWeight: 'normal',
-            fill: '#78716c',
-            textAlign: 'left',
-            charSpacing: 180,
-            lineHeight: 1.2,
-            opacity: 1, visible: true, locked: false
-          },
-          {
-            id: 'txt-footer',
-            name: 'Chân trang',
-            type: 'text',
-            text: 'WWW.STUDIO-ARCHIVE.VN',
-            left: 600, top: 1510,
-            originX: 'center',
-            fontSize: 20,
-            fontFamily: 'Montserrat',
-            fontWeight: '600',
-            fill: '#57534e',
-            textAlign: 'center',
-            charSpacing: 220,
-            lineHeight: 1.2,
+            id: 'txt-footer', name: 'Chân trang', type: 'text',
+            text: 'WWW.STUDIO-ARCHIVE.VN', left: 600, top: 1510, originX: 'center',
+            fontSize: 20, fontFamily: 'Montserrat', fontWeight: '600',
+            fill: '#57534e', textAlign: 'center', charSpacing: 220, lineHeight: 1.2,
             opacity: 1, visible: true, locked: false
           }
         ]
       };
 
-      // MẪU 2: Editorial Vuông (1200x1200 - 2 khung ảnh hiện đại)
       const tpl2 = {
         id: 'mock-editorial-square',
         name: 'Editorial Grid (Vuông)',
@@ -857,57 +966,32 @@
         }),
         layers: [
           {
-            id: 'bg-sq',
-            name: 'Nền Đen Hiện Đại',
-            type: 'shape',
+            id: 'bg-sq', name: 'Nền Đen Hiện Đại', type: 'shape',
             left: 0, top: 0, width: 1200, height: 1200,
-            fill: '#18181b',
-            opacity: 1, visible: true, locked: true
+            fill: '#18181b', opacity: 1, visible: true, locked: true
           },
           {
-            id: 'frame-sq-left',
-            name: 'Khung Dọc Trái',
-            type: 'frame',
+            id: 'frame-sq-left', name: 'Khung Dọc Trái', type: 'frame',
             left: 70, top: 70, width: 560, height: 1060,
-            fill: '#27272a',
-            opacity: 1, visible: true, locked: false
+            fill: '#27272a', opacity: 1, visible: true, locked: false
           },
           {
-            id: 'frame-sq-right',
-            name: 'Khung Phải',
-            type: 'frame',
+            id: 'frame-sq-right', name: 'Khung Phải', type: 'frame',
             left: 670, top: 340, width: 460, height: 790,
-            fill: '#27272a',
+            fill: '#27272a', opacity: 1, visible: true, locked: false
+          },
+          {
+            id: 'txt-sq-head', name: 'Tiêu đề Lớn', type: 'text',
+            text: 'VISUAL\nSTORY', left: 670, top: 75,
+            fontSize: 78, fontFamily: 'Montserrat', fontWeight: 'bold',
+            fill: '#fafafa', textAlign: 'left', charSpacing: 40, lineHeight: 1.05,
             opacity: 1, visible: true, locked: false
           },
           {
-            id: 'txt-sq-head',
-            name: 'Tiêu đề Lớn',
-            type: 'text',
-            text: 'VISUAL\nSTORY',
-            left: 670, top: 75,
-            fontSize: 78,
-            fontFamily: 'Montserrat',
-            fontWeight: 'bold',
-            fill: '#fafafa',
-            textAlign: 'left',
-            charSpacing: 40,
-            lineHeight: 1.05,
-            opacity: 1, visible: true, locked: false
-          },
-          {
-            id: 'txt-sq-tag',
-            name: 'Nhãn số',
-            type: 'text',
-            text: 'ISSUE NO. 09 — PORTRAIT SERIES',
-            left: 672, top: 270,
-            fontSize: 20,
-            fontFamily: 'Inter',
-            fontWeight: '500',
-            fill: '#a1a1aa',
-            textAlign: 'left',
-            charSpacing: 120,
-            lineHeight: 1.2,
+            id: 'txt-sq-tag', name: 'Nhãn số', type: 'text',
+            text: 'ISSUE NO. 09 — PORTRAIT SERIES', left: 672, top: 270,
+            fontSize: 20, fontFamily: 'Inter', fontWeight: '500',
+            fill: '#a1a1aa', textAlign: 'left', charSpacing: 120, lineHeight: 1.2,
             opacity: 1, visible: true, locked: false
           }
         ]
@@ -927,7 +1011,6 @@
         reader.onload = async (e) => {
           try {
             const arrayBuffer = e.target.result;
-            // Đọc cấu trúc PSD bằng ag-psd (hỗ trợ canvas imageData)
             const psd = agPsd.readPsd(arrayBuffer, {
               skipLayerImageData: false,
               skipCompositeImageData: false,
@@ -937,13 +1020,10 @@
             const width = psd.width || 1200;
             const height = psd.height || 1600;
             const parsedLayers = [];
-
-            // Từ khóa tự động nhận diện khung ảnh
             const frameKeywords = ['photo', 'image', 'img', 'frame', 'khung', 'anh', 'ảnh', 'placeholder', 'mask', 'pic'];
 
             function traverseLayers(children) {
               if (!children || !Array.isArray(children)) return;
-              // ag-psd sắp xếp từ dưới lên trên hoặc theo cây thư mục
               for (const layer of children) {
                 if (layer.children && layer.children.length > 0) {
                   traverseLayers(layer.children);
@@ -959,7 +1039,6 @@
                 const opacity = layer.opacity !== undefined ? layer.opacity : 1;
                 const visible = layer.hidden !== true;
 
-                // 1. Kiểm tra Text Layer
                 if (layer.text && layer.text.text) {
                   const style = layer.text.style || {};
                   const fillCol = style.fillColor
@@ -967,60 +1046,35 @@
                     : '#ffffff';
                   parsedLayers.push({
                     id: 'psd-txt-' + Math.random().toString(36).slice(2, 9),
-                    name,
-                    type: 'text',
+                    name, type: 'text',
                     text: layer.text.text.replace(/\r/g, '\n'),
-                    left,
-                    top,
+                    left, top,
                     fontSize: Math.round(style.fontSize || 42),
-                    fontFamily: 'Inter',
-                    fontWeight: 'normal',
-                    fill: fillCol,
-                    textAlign: 'left',
-                    charSpacing: 0,
-                    lineHeight: 1.2,
-                    opacity,
-                    visible,
-                    locked: false
+                    fontFamily: 'Inter', fontWeight: 'normal',
+                    fill: fillCol, textAlign: 'left', charSpacing: 0, lineHeight: 1.2,
+                    opacity, visible, locked: false
                   });
                   continue;
                 }
 
-                // 2. Kiểm tra Khung Ảnh (theo tên hoặc clipping)
                 const isFrameByKeyword = frameKeywords.some(kw => lowerName.includes(kw));
                 if ((isFrameByKeyword || layer.clipping) && w > 20 && h > 20) {
-                  // Nếu layer có hình ảnh raster riêng, vẫn có thể dùng làm khung nếu tên khớp từ khóa
                   parsedLayers.push({
                     id: 'psd-frame-' + Math.random().toString(36).slice(2, 9),
-                    name,
-                    type: 'frame',
-                    left,
-                    top,
-                    width: w,
-                    height: h,
-                    fill: '#27272a',
-                    opacity,
-                    visible,
-                    locked: false
+                    name, type: 'frame',
+                    left, top, width: w, height: h,
+                    fill: '#27272a', opacity, visible, locked: false
                   });
                   continue;
                 }
 
-                // 3. Layer Hình ảnh / Trang trí / Nền (Raster PNG DataURL)
                 if (layer.canvas && w > 0 && h > 0) {
                   const dataUrl = layer.canvas.toDataURL('image/png');
                   parsedLayers.push({
                     id: 'psd-img-' + Math.random().toString(36).slice(2, 9),
-                    name,
-                    type: 'raster',
-                    dataUrl,
-                    left,
-                    top,
-                    width: w,
-                    height: h,
-                    opacity,
-                    visible,
-                    locked: false
+                    name, type: 'raster',
+                    dataUrl, left, top, width: w, height: h,
+                    opacity, visible, locked: false
                   });
                 }
               }
@@ -1028,7 +1082,6 @@
 
             traverseLayers(psd.children);
 
-            // Tạo thumbnail từ composite canvas hoặc render nhanh
             let thumbnail = '';
             if (psd.canvas) {
               const tCanvas = document.createElement('canvas');
@@ -1047,7 +1100,6 @@
               thumbnail = c.toDataURL('image/png');
             }
 
-            // Tự động gắn thẻ phân loại
             const tags = [];
             if (height > width) tags.push('Dọc');
             else if (width > height) tags.push('Ngang');
@@ -1056,19 +1108,14 @@
             const frameCount = parsedLayers.filter(l => l.type === 'frame').length;
             if (frameCount > 1) tags.push('Nhiều ảnh');
 
-            const templateObj = {
+            resolve({
               id: 'tpl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
               name: file.name.replace(/\.psd$/i, ''),
               createdAt: Date.now(),
-              width,
-              height,
-              tags,
-              thumbnail,
+              width, height, tags, thumbnail,
               layers: parsedLayers,
               isBuiltIn: false
-            };
-
-            resolve(templateObj);
+            });
           } catch (err) {
             reject(err);
           }
@@ -1080,7 +1127,90 @@
 
     /**
      * ============================================================================
-     * 6. FABRIC.JS CANVAS ENGINE & QUẢN LÝ KHUNG CẮT (CLIPPATH)
+     * 5B. ĐỒNG BỘ SỐ KHUNG & CẤU TRÚC TEMPLATE NGAY LẬP TỨC KHI CHỈNH SỬA KHUNG
+     * ============================================================================
+     */
+    async function syncActiveTemplateFramesMetadata() {
+      const tpl = state.templates.find(t => t.id === state.activeTemplateId);
+      if (!tpl || !state.canvas) return 0;
+
+      // Xây dựng lại danh sách layers của template từ canvas hiện tại (giữ lại định nghĩa layer gốc)
+      const canvasObjects = state.canvas.getObjects().filter(o => o.customType);
+      tpl.layers = canvasObjects.map(o => {
+        const base = {
+          id: o.customId,
+          name: o.customName || 'Layer',
+          type: o.customType,
+          left: o.left,
+          top: o.top,
+          opacity: o.opacity ?? 1,
+          visible: o.visible !== false,
+          locked: !!o.isLocked
+        };
+        if (o.customType === 'shape') {
+          base.width = o.getScaledWidth();
+          base.height = o.getScaledHeight();
+          base.fill = o.fill;
+        } else if (o.customType === 'frame') {
+          base.width = o.getScaledWidth();
+          base.height = o.getScaledHeight();
+          base.fill = '#27272a';
+        } else if (o.customType === 'text') {
+          base.text = o.text;
+          base.originX = o.originX;
+          base.fontSize = o.fontSize;
+          base.fontFamily = o.fontFamily;
+          base.fontWeight = o.fontWeight;
+          base.fontStyle = o.fontStyle;
+          base.fill = o.fill;
+          base.textAlign = o.textAlign;
+          base.charSpacing = o.charSpacing;
+          base.lineHeight = o.lineHeight;
+          base.stroke = o.stroke || null;
+          base.strokeWidth = o.strokeWidth || 0;
+          base.textBackgroundColor = o.textBackgroundColor || '';
+          base.shadow = o.shadow ? {
+            color: o.shadow.color,
+            blur: o.shadow.blur,
+            offsetX: o.shadow.offsetX,
+            offsetY: o.shadow.offsetY
+          } : null;
+        } else if (o.customType === 'raster') {
+          base.dataUrl = o.getSrc();
+          base.width = o.getScaledWidth();
+          base.height = o.getScaledHeight();
+        }
+        return base;
+      });
+
+      const frameCount = tpl.layers.filter(l => l.type === 'frame').length;
+
+      // Cập nhật lại tag 'Nhiều ảnh'
+      const baseTags = (tpl.tags || []).filter(t => t !== 'Nhiều ảnh');
+      if (frameCount > 1) baseTags.push('Nhiều ảnh');
+      tpl.tags = baseTags;
+
+      // Cập nhật header bar
+      const headerFramesEl = document.getElementById('current-doc-frames');
+      if (headerFramesEl) headerFramesEl.textContent = `${frameCount} khung`;
+
+      // Lưu vào IndexedDB nếu là template người dùng tải lên
+      if (!tpl.isBuiltIn) {
+        try {
+          await templateStore.setItem(tpl.id, tpl);
+        } catch (err) {
+          console.warn('Không thể lưu cập nhật template:', err);
+        }
+      }
+
+      // Render lại danh sách thư viện ngay lập tức để số khung cập nhật real-time
+      renderTemplatesList();
+      return frameCount;
+    }
+
+    /**
+     * ============================================================================
+     * 6. FABRIC.JS CANVAS ENGINE & PAN/ZOOM TOÀN BỘ WORKSPACE
      * ============================================================================
      */
     function initCanvasEngine() {
@@ -1091,7 +1221,6 @@
         backgroundColor: '#18181b'
       });
 
-      // Tùy chỉnh giao diện khung chọn Fabric
       fabric.Object.prototype.set({
         transparentCorners: false,
         cornerColor: '#6366f1',
@@ -1101,7 +1230,6 @@
         padding: 2
       });
 
-      // Sự kiện chọn đối tượng
       state.canvas.on('selection:created', handleSelectionChange);
       state.canvas.on('selection:updated', handleSelectionChange);
       state.canvas.on('selection:cleared', () => {
@@ -1111,7 +1239,6 @@
         renderLayersPanel();
       });
 
-      // Sự kiện chỉnh sửa đối tượng để lưu Undo/Redo
       state.canvas.on('object:modified', () => {
         if (!state.isHistoryRestoring) {
           pushHistory();
@@ -1120,8 +1247,8 @@
         }
       });
 
-      // Double click vào khung ảnh: nếu trống thì mở chọn ảnh, nếu đã có ảnh thì bật/tắt chế độ kéo ảnh trong khung
       state.canvas.on('mouse:dblclick', (opt) => {
+        if (state.workspacePanMode || state.isSpacePressed) return;
         const target = opt.target;
         if (target && target.customType === 'frame') {
           if (!target.linkedImage) {
@@ -1132,30 +1259,83 @@
         }
       });
 
-      // Lăn chuột trên khung có ảnh để Zoom ảnh bên trong khung
+      // Xử lý lăn chuột: Ctrl+Wheel hoặc Hand Mode -> Zoom toàn bộ Layout; nếu trỏ lên khung có ảnh (không giữ Ctrl) -> Zoom ảnh trong khung
       state.canvas.on('mouse:wheel', (opt) => {
+        const e = opt.e;
         const target = opt.target;
+
+        // Nếu đang giữ Ctrl/Meta hoặc bật chế độ Hand Mode -> Zoom toàn bộ layout
+        if (e.ctrlKey || e.metaKey || state.workspacePanMode || state.isSpacePressed) {
+          e.preventDefault();
+          e.stopPropagation();
+          zoomWorkspaceByDelta(e.deltaY);
+          return;
+        }
+
+        // Nếu trỏ đúng vào khung ảnh đã có ảnh -> Zoom ảnh bên trong khung
         if (target && target.customType === 'frame' && target.linkedImage) {
-          opt.e.preventDefault();
-          opt.e.stopPropagation();
+          e.preventDefault();
+          e.stopPropagation();
           const img = target.linkedImage;
-          const delta = opt.e.deltaY;
-          let factor = delta < 0 ? 1.05 : 0.95;
+          const factor = e.deltaY < 0 ? 1.05 : 0.95;
           img.scaleX *= factor;
           img.scaleY *= factor;
           img.setCoords();
           syncGhostPreview(target);
           state.canvas.requestRenderAll();
           updateInspectorUI();
+        } else {
+          // Lăn chuột trên vùng không phải khung có ảnh -> Zoom toàn bộ layout
+          e.preventDefault();
+          e.stopPropagation();
+          zoomWorkspaceByDelta(e.deltaY);
         }
       });
 
-      // Hỗ trợ kéo thả ảnh từ Kho Ảnh (HTML5 Drag & Drop) trực tiếp vào Khung trên Canvas
-      const upperCanvas = state.canvas.upperCanvasEl;
-      upperCanvas.addEventListener('dragover', (e) => {
+      // Lăn chuột ngoài canvas (trên nền workspace) -> Zoom toàn bộ layout
+      const workspaceEl = document.getElementById('workspace-container');
+      workspaceEl.addEventListener('wheel', (e) => {
+        if (e.target === workspaceEl || e.ctrlKey || e.metaKey || state.workspacePanMode || state.isSpacePressed) {
+          e.preventDefault();
+          zoomWorkspaceByDelta(e.deltaY);
+        }
+      }, { passive: false });
+
+      // NẮM KÉO (PAN) TOÀN BỘ LAYOUT TRONG WORKSPACE
+      workspaceEl.addEventListener('mousedown', (e) => {
+        const isMiddleClick = e.button === 1;
+        const isLeftPan = e.button === 0 && (state.workspacePanMode || state.isSpacePressed);
+        if (!isMiddleClick && !isLeftPan) return;
+
+        // Tránh chặn click vào các nút floating controls
+        if (e.target.closest('button')) return;
+
         e.preventDefault();
+        e.stopPropagation();
+        state.isWorkspacePanning = true;
+        state.workspacePanStart = {
+          x: e.clientX - state.panX,
+          y: e.clientY - state.panY
+        };
+        workspaceEl.classList.add('workspace-panning');
+      }, true);
+
+      window.addEventListener('mousemove', (e) => {
+        if (!state.isWorkspacePanning) return;
+        state.panX = e.clientX - state.workspacePanStart.x;
+        state.panY = e.clientY - state.workspacePanStart.y;
+        applyCanvasWrapperTransform();
       });
 
+      window.addEventListener('mouseup', () => {
+        if (!state.isWorkspacePanning) return;
+        state.isWorkspacePanning = false;
+        workspaceEl.classList.remove('workspace-panning');
+      });
+
+      // Drag & Drop ảnh từ Kho Ảnh trực tiếp vào Khung trên Canvas
+      const upperCanvas = state.canvas.upperCanvasEl;
+      upperCanvas.addEventListener('dragover', (e) => e.preventDefault());
       upperCanvas.addEventListener('drop', (e) => {
         e.preventDefault();
         const photoDataUrl = e.dataTransfer.getData('text/photo-url');
@@ -1163,7 +1343,6 @@
 
         const pointer = state.canvas.getPointer(e);
         const objects = state.canvas.getObjects();
-        // Tìm khung ảnh nằm dưới con trỏ chuột (duyệt từ trên xuống)
         for (let i = objects.length - 1; i >= 0; i--) {
           const obj = objects[i];
           if (obj.customType === 'frame' && obj.visible && obj.containsPoint(pointer)) {
@@ -1177,9 +1356,47 @@
       window.addEventListener('resize', fitCanvasToWorkspace);
     }
 
-    /**
-     * Tự động tính tỷ lệ hiển thị Canvas vừa khít màn hình nhưng vẫn giữ kích thước thật (1200x1600...)
-     */
+    function toggleWorkspacePanMode(forceState) {
+      const next = forceState !== undefined ? forceState : !state.workspacePanMode;
+      state.workspacePanMode = next;
+
+      if (next && state.innerPanMode) toggleInnerPanMode(false);
+
+      const workspaceEl = document.getElementById('workspace-container');
+      const btnHand = document.getElementById('btn-toggle-hand');
+      const banner = document.getElementById('workspace-pan-banner');
+
+      workspaceEl.classList.toggle('workspace-pan-ready', state.workspacePanMode || state.isSpacePressed);
+      banner.classList.toggle('hidden', !state.workspacePanMode);
+
+      if (btnHand) {
+        btnHand.classList.toggle('bg-amber-600', state.workspacePanMode);
+        btnHand.classList.toggle('text-white', state.workspacePanMode);
+      }
+
+      if (state.canvas) {
+        state.canvas.selection = !state.workspacePanMode && !state.isSpacePressed;
+        if (state.workspacePanMode) {
+          state.canvas.discardActiveObject();
+          state.canvas.requestRenderAll();
+        }
+      }
+    }
+
+    function applyCanvasWrapperTransform() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      if (wrapper) {
+        wrapper.style.transform = `translate3d(${Math.round(state.panX)}px, ${Math.round(state.panY)}px, 0)`;
+      }
+    }
+
+    function zoomWorkspaceByDelta(deltaY) {
+      const factor = deltaY < 0 ? 1.1 : 0.9;
+      const nextZoom = Math.min(4.0, Math.max(0.1, state.viewportZoom * factor));
+      state.viewportZoom = nextZoom;
+      applyViewportZoom();
+    }
+
     function fitCanvasToWorkspace() {
       const container = document.getElementById('workspace-container');
       const pad = 64;
@@ -1191,7 +1408,10 @@
       const scale = Math.min(scaleX, scaleY, 1);
 
       state.viewportZoom = scale;
+      state.panX = 0;
+      state.panY = 0;
       applyViewportZoom();
+      applyCanvasWrapperTransform();
     }
 
     function applyViewportZoom() {
@@ -1214,8 +1434,10 @@
       state.nativeWidth = template.width;
       state.nativeHeight = template.height;
 
+      const frameCount = template.layers.filter(l => l.type === 'frame').length;
       document.getElementById('current-doc-name').textContent = template.name;
       document.getElementById('current-doc-size').textContent = `${template.width} × ${template.height} px`;
+      document.getElementById('current-doc-frames').textContent = `${frameCount} khung`;
 
       state.canvas.clear();
       state.canvas.setBackgroundColor('#18181b', () => {});
@@ -1234,16 +1456,14 @@
     }
 
     /**
-     * Tạo đối tượng Fabric từ dữ liệu layer
+     * Tạo đối tượng Fabric từ dữ liệu layer (hỗ trợ đầy đủ hiệu ứng chữ)
      */
     function addLayerObjectToCanvas(layer) {
       return new Promise((resolve) => {
         if (layer.type === 'shape') {
           const rect = new fabric.Rect({
-            left: layer.left,
-            top: layer.top,
-            width: layer.width,
-            height: layer.height,
+            left: layer.left, top: layer.top,
+            width: layer.width, height: layer.height,
             fill: layer.fill || '#ffffff',
             opacity: layer.opacity ?? 1,
             visible: layer.visible !== false,
@@ -1256,16 +1476,15 @@
           rect.isLocked = !!layer.locked;
           state.canvas.add(rect);
           resolve(rect);
-        } 
+        }
         else if (layer.type === 'frame') {
           const frame = createPhotoFrameObject(layer);
           state.canvas.add(frame);
           resolve(frame);
-        } 
+        }
         else if (layer.type === 'text') {
           const textbox = new fabric.IText(layer.text || 'Văn bản mới', {
-            left: layer.left,
-            top: layer.top,
+            left: layer.left, top: layer.top,
             originX: layer.originX || 'left',
             fontSize: layer.fontSize || 48,
             fontFamily: layer.fontFamily || 'Inter',
@@ -1275,6 +1494,11 @@
             textAlign: layer.textAlign || 'left',
             charSpacing: layer.charSpacing || 0,
             lineHeight: layer.lineHeight || 1.2,
+            stroke: layer.stroke || null,
+            strokeWidth: layer.strokeWidth || 0,
+            paintFirst: 'stroke',
+            textBackgroundColor: layer.textBackgroundColor || '',
+            shadow: layer.shadow ? new fabric.Shadow(layer.shadow) : null,
             opacity: layer.opacity ?? 1,
             visible: layer.visible !== false,
             selectable: !layer.locked,
@@ -1286,12 +1510,11 @@
           textbox.isLocked = !!layer.locked;
           state.canvas.add(textbox);
           resolve(textbox);
-        } 
+        }
         else if (layer.type === 'raster' && layer.dataUrl) {
           fabric.Image.fromURL(layer.dataUrl, (img) => {
             img.set({
-              left: layer.left,
-              top: layer.top,
+              left: layer.left, top: layer.top,
               opacity: layer.opacity ?? 1,
               visible: layer.visible !== false,
               selectable: !layer.locked,
@@ -1310,15 +1533,10 @@
       });
     }
 
-    /**
-     * Khởi tạo Khung Ảnh (Photo Placeholder) có hỗ trợ Clipping & Kéo dịch chuyển ảnh bên trong
-     */
     function createPhotoFrameObject(layer) {
       const frame = new fabric.Rect({
-        left: layer.left,
-        top: layer.top,
-        width: layer.width,
-        height: layer.height,
+        left: layer.left, top: layer.top,
+        width: layer.width, height: layer.height,
         fill: layer.fill || '#27272a',
         stroke: '#6366f1',
         strokeWidth: 2,
@@ -1338,7 +1556,6 @@
       frame.linkedImage = null;
       frame.photoDataUrl = null;
 
-      // Vẽ icon placeholder khi khung chưa có ảnh
       const origRender = frame._render.bind(frame);
       frame._render = function(ctx) {
         origRender(ctx);
@@ -1356,7 +1573,6 @@
         }
       };
 
-      // Khi người dùng kéo khung -> đồng bộ di chuyển ảnh bên trong và vùng cắt clipPath
       frame.on('moving', () => syncFrameAndImage(frame));
       frame.on('scaling', () => syncFrameAndImage(frame));
       frame.on('rotating', () => syncFrameAndImage(frame));
@@ -1364,24 +1580,19 @@
       return frame;
     }
 
-    /**
-     * Đồng bộ vị trí/kích thước vùng cắt clipPath khi khung di chuyển hoặc thay đổi kích thước
-     */
     function syncFrameAndImage(frame) {
       if (!frame.linkedImage) return;
       const img = frame.linkedImage;
       const clipRect = img.clipPath;
       if (clipRect) {
         clipRect.set({
-          left: frame.left,
-          top: frame.top,
+          left: frame.left, top: frame.top,
           width: frame.getScaledWidth(),
           height: frame.getScaledHeight(),
           angle: frame.angle
         });
         clipRect.setCoords();
       }
-      // Giữ tâm ảnh theo khung nếu khung vừa bị dịch chuyển
       if (frame._lastLeft !== undefined && frame._lastTop !== undefined) {
         const dx = frame.left - frame._lastLeft;
         const dy = frame.top - frame._lastTop;
@@ -1393,43 +1604,29 @@
       frame._lastTop = frame.top;
     }
 
-    /**
-     * Đưa ảnh vào Khung với thuật toán Auto-Fit / Cover (Lấp đầy không méo)
-     */
     function placePhotoIntoFrame(frame, photoDataUrl) {
       return new Promise((resolve) => {
         fabric.Image.fromURL(photoDataUrl, (img) => {
-          // Xóa ảnh cũ nếu khung đã có ảnh
-          if (frame.linkedImage) {
-            state.canvas.remove(frame.linkedImage);
-          }
+          if (frame.linkedImage) state.canvas.remove(frame.linkedImage);
 
           const fW = frame.getScaledWidth();
           const fH = frame.getScaledHeight();
           const fCenter = frame.getCenterPoint();
-
-          // Tính tỷ lệ Cover (lấp đầy khung)
           const scale = Math.max(fW / img.width, fH / img.height);
 
-          // Tạo ClipPath trùng khít với hình dạng & vị trí khung
           const clipRect = new fabric.Rect({
-            left: frame.left,
-            top: frame.top,
-            width: fW,
-            height: fH,
+            left: frame.left, top: frame.top,
+            width: fW, height: fH,
             angle: frame.angle,
             absolutePositioned: true
           });
 
           img.set({
-            left: fCenter.x,
-            top: fCenter.y,
-            originX: 'center',
-            originY: 'center',
-            scaleX: scale,
-            scaleY: scale,
+            left: fCenter.x, top: fCenter.y,
+            originX: 'center', originY: 'center',
+            scaleX: scale, scaleY: scale,
             clipPath: clipRect,
-            selectable: false, // Tương tác thông qua frame hoặc pan mode
+            selectable: false,
             evented: false
           });
 
@@ -1439,13 +1636,8 @@
           frame._lastLeft = frame.left;
           frame._lastTop = frame.top;
 
-          // Ẩn viền nét đứt của khung khi đã lấp đầy ảnh
-          frame.set({
-            fill: 'transparent',
-            strokeWidth: 0
-          });
+          frame.set({ fill: 'transparent', strokeWidth: 0 });
 
-          // Chèn ảnh ngay trên khung trong stack z-index
           const frameIndex = state.canvas.getObjects().indexOf(frame);
           state.canvas.insertAt(img, frameIndex + 1, false);
           state.canvas.setActiveObject(frame);
@@ -1492,6 +1684,8 @@
         return;
       }
 
+      if (nextState && state.workspacePanMode) toggleWorkspacePanMode(false);
+
       state.innerPanMode = nextState;
       const banner = document.getElementById('inner-pan-banner');
       const btn = document.getElementById('btn-toggle-inner-pan');
@@ -1515,9 +1709,7 @@
           if (o.customType === 'frame') {
             o.lockMovementX = false;
             o.lockMovementY = false;
-            if (o.linkedImage) {
-              o.set({ strokeWidth: 0 });
-            }
+            if (o.linkedImage) o.set({ strokeWidth: 0 });
           }
         });
       }
@@ -1530,12 +1722,9 @@
       const img = frame.linkedImage;
       img.clone((cloned) => {
         cloned.set({
-          clipPath: null,
-          opacity: 0.28,
-          selectable: false,
-          evented: false,
-          stroke: '#818cf8',
-          strokeWidth: 2
+          clipPath: null, opacity: 0.28,
+          selectable: false, evented: false,
+          stroke: '#818cf8', strokeWidth: 2
         });
         state.ghostPreviewImg = cloned;
         const frameIdx = state.canvas.getObjects().indexOf(frame);
@@ -1548,13 +1737,9 @@
       if (!state.ghostPreviewImg || !frame || !frame.linkedImage) return;
       const img = frame.linkedImage;
       state.ghostPreviewImg.set({
-        left: img.left,
-        top: img.top,
-        scaleX: img.scaleX,
-        scaleY: img.scaleY,
-        angle: img.angle,
-        flipX: img.flipX,
-        flipY: img.flipY
+        left: img.left, top: img.top,
+        scaleX: img.scaleX, scaleY: img.scaleY,
+        angle: img.angle, flipX: img.flipX, flipY: img.flipY
       });
       state.ghostPreviewImg.setCoords();
     }
@@ -1566,9 +1751,6 @@
       }
     }
 
-    /**
-     * Căn chỉnh ảnh theo ma trận 9 hướng (top/center/bottom x left/center/right) bên trong khung
-     */
     function alignImageInFrame(positionKey) {
       const frame = state.selectedObject;
       if (!frame || frame.customType !== 'frame' || !frame.linkedImage) return;
@@ -1577,26 +1759,18 @@
       const fW = frame.getScaledWidth();
       const fH = frame.getScaledHeight();
       const fCenter = frame.getCenterPoint();
-
       const iW = img.getScaledWidth();
       const iH = img.getScaledHeight();
 
-      const [vAlign, hAlign] = positionKey.split('-'); // vAlign: top|center|bottom, hAlign: left|center|right
-
+      const [vAlign, hAlign] = positionKey.split('-');
       let targetX = fCenter.x;
       let targetY = fCenter.y;
 
-      if (hAlign === 'left') {
-        targetX = (fCenter.x - fW / 2) + iW / 2;
-      } else if (hAlign === 'right') {
-        targetX = (fCenter.x + fW / 2) - iW / 2;
-      }
+      if (hAlign === 'left') targetX = (fCenter.x - fW / 2) + iW / 2;
+      else if (hAlign === 'right') targetX = (fCenter.x + fW / 2) - iW / 2;
 
-      if (vAlign === 'top') {
-        targetY = (fCenter.y - fH / 2) + iH / 2;
-      } else if (vAlign === 'bottom') {
-        targetY = (fCenter.y + fH / 2) - iH / 2;
-      }
+      if (vAlign === 'top') targetY = (fCenter.y - fH / 2) + iH / 2;
+      else if (vAlign === 'bottom') targetY = (fCenter.y + fH / 2) - iH / 2;
 
       img.set({ left: targetX, top: targetY });
       img.setCoords();
@@ -1616,14 +1790,105 @@
       const fCenter = frame.getCenterPoint();
 
       const scale = mode === 'width' ? (fW / img.width) : (fH / img.height);
-      img.set({
-        left: fCenter.x,
-        top: fCenter.y,
-        scaleX: scale,
-        scaleY: scale
-      });
+      img.set({ left: fCenter.x, top: fCenter.y, scaleX: scale, scaleY: scale });
       img.setCoords();
       syncGhostPreview(frame);
+      state.canvas.requestRenderAll();
+      updateInspectorUI();
+      pushHistory();
+    }
+
+    /**
+     * ============================================================================
+     * 6C. ÁP DỤNG HIỆU ỨNG CHỮ (SHADOW, OUTLINE, BACKGROUND, PRESETS)
+     * ============================================================================
+     */
+    function applyTextShadowFromUI() {
+      const obj = state.selectedObject;
+      if (!obj || obj.customType !== 'text') return;
+
+      const enabled = document.getElementById('toggle-text-shadow').checked;
+      const controlsWrap = document.getElementById('text-shadow-controls');
+      controlsWrap.classList.toggle('opacity-40', !enabled);
+      controlsWrap.classList.toggle('pointer-events-none', !enabled);
+
+      if (!enabled) {
+        obj.set('shadow', null);
+      } else {
+        const hex = document.getElementById('input-shadow-color').value;
+        const alpha = Number(document.getElementById('slider-shadow-opacity').value) / 100;
+        const blur = Number(document.getElementById('slider-shadow-blur').value);
+        const offsetX = Number(document.getElementById('slider-shadow-x').value);
+        const offsetY = Number(document.getElementById('slider-shadow-y').value);
+
+        document.getElementById('shadow-color-hex').textContent = hex.toUpperCase();
+        document.getElementById('val-shadow-opacity').textContent = `${Math.round(alpha * 100)}%`;
+        document.getElementById('val-shadow-blur').textContent = `${blur}px`;
+        document.getElementById('val-shadow-x').textContent = `${offsetX}px`;
+        document.getElementById('val-shadow-y').textContent = `${offsetY}px`;
+
+        obj.set('shadow', new fabric.Shadow({
+          color: hexToRgba(hex, alpha),
+          blur,
+          offsetX,
+          offsetY
+        }));
+      }
+      state.canvas.requestRenderAll();
+    }
+
+    function applyTextPreset(presetName) {
+      const obj = state.selectedObject;
+      if (!obj || obj.customType !== 'text') return;
+
+      if (presetName === 'none') {
+        obj.set({
+          shadow: null,
+          stroke: null,
+          strokeWidth: 0,
+          textBackgroundColor: ''
+        });
+      } else if (presetName === 'soft-shadow') {
+        obj.set({
+          shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.65)', blur: 18, offsetX: 0, offsetY: 8 }),
+          stroke: null,
+          strokeWidth: 0,
+          textBackgroundColor: ''
+        });
+      } else if (presetName === 'hard-3d') {
+        obj.set({
+          shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.9)', blur: 0, offsetX: 6, offsetY: 6 }),
+          stroke: '#000000',
+          strokeWidth: 2,
+          paintFirst: 'stroke',
+          textBackgroundColor: ''
+        });
+      } else if (presetName === 'outline') {
+        obj.set({
+          shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.45)', blur: 8, offsetX: 0, offsetY: 4 }),
+          stroke: '#111114',
+          strokeWidth: 6,
+          paintFirst: 'stroke',
+          textBackgroundColor: ''
+        });
+      } else if (presetName === 'neon') {
+        obj.set({
+          fill: '#e0f2fe',
+          shadow: new fabric.Shadow({ color: 'rgba(56,189,248,0.95)', blur: 28, offsetX: 0, offsetY: 0 }),
+          stroke: '#38bdf8',
+          strokeWidth: 2,
+          paintFirst: 'stroke',
+          textBackgroundColor: ''
+        });
+      } else if (presetName === 'highlight') {
+        obj.set({
+          shadow: null,
+          stroke: null,
+          strokeWidth: 0,
+          textBackgroundColor: '#18181b'
+        });
+      }
+
       state.canvas.requestRenderAll();
       updateInspectorUI();
       pushHistory();
@@ -1658,11 +1923,9 @@
 
       if (state.innerPanMode) toggleInnerPanMode(false);
 
-      // Tạo danh sách ảnh xáo trộn ngẫu nhiên cho TẤT CẢ các khung trong layout
       let pool = [];
       while (pool.length < frames.length) {
         const shuffledBatch = shuffleArray(state.photoBin);
-        // Tránh trùng lặp ngay tại điểm nối giữa 2 vòng lặp nếu kho có >= 2 ảnh
         if (pool.length > 0 && shuffledBatch.length > 1 && pool[pool.length - 1].id === shuffledBatch[0].id) {
           shuffledBatch.push(shuffledBatch.shift());
         }
@@ -1721,12 +1984,11 @@
 
     /**
      * ============================================================================
-     * 8. QUẢN LÝ LỊCH SỬ UNDO / REDO
+     * 8. QUẢN LÝ LỊCH SỬ UNDO / REDO (BẢO TOÀN HIỆU ỨNG CHỮ)
      * ============================================================================
      */
     function pushHistory() {
       if (state.isHistoryRestoring) return;
-      // Lưu trạng thái cấu trúc hiện tại của canvas
       const snapshot = serializeCanvasState();
       if (state.historyIndex < state.history.length - 1) {
         state.history = state.history.slice(0, state.historyIndex + 1);
@@ -1740,38 +2002,29 @@
     function serializeCanvasState() {
       const objs = state.canvas.getObjects();
       return objs
-        .filter(o => o.customType) // Bỏ qua linkedImage con vì nó đi theo frame
+        .filter(o => o.customType)
         .map(o => {
           const base = {
             customId: o.customId,
             customName: o.customName,
             customType: o.customType,
-            left: o.left,
-            top: o.top,
-            scaleX: o.scaleX,
-            scaleY: o.scaleY,
+            left: o.left, top: o.top,
+            scaleX: o.scaleX, scaleY: o.scaleY,
             angle: o.angle,
             opacity: o.opacity,
             visible: o.visible,
             isLocked: o.isLocked
           };
           if (o.customType === 'shape') {
-            base.width = o.width;
-            base.height = o.height;
-            base.fill = o.fill;
+            base.width = o.width; base.height = o.height; base.fill = o.fill;
           } else if (o.customType === 'frame') {
-            base.width = o.width;
-            base.height = o.height;
+            base.width = o.width; base.height = o.height;
             base.photoDataUrl = o.photoDataUrl || null;
             if (o.linkedImage) {
               base.imgState = {
-                left: o.linkedImage.left,
-                top: o.linkedImage.top,
-                scaleX: o.linkedImage.scaleX,
-                scaleY: o.linkedImage.scaleY,
-                angle: o.linkedImage.angle,
-                flipX: o.linkedImage.flipX,
-                flipY: o.linkedImage.flipY
+                left: o.linkedImage.left, top: o.linkedImage.top,
+                scaleX: o.linkedImage.scaleX, scaleY: o.linkedImage.scaleY,
+                angle: o.linkedImage.angle, flipX: o.linkedImage.flipX, flipY: o.linkedImage.flipY
               };
             }
           } else if (o.customType === 'text') {
@@ -1785,6 +2038,15 @@
             base.textAlign = o.textAlign;
             base.charSpacing = o.charSpacing;
             base.lineHeight = o.lineHeight;
+            base.stroke = o.stroke || null;
+            base.strokeWidth = o.strokeWidth || 0;
+            base.textBackgroundColor = o.textBackgroundColor || '';
+            base.shadow = o.shadow ? {
+              color: o.shadow.color,
+              blur: o.shadow.blur,
+              offsetX: o.shadow.offsetX,
+              offsetY: o.shadow.offsetY
+            } : null;
           } else if (o.customType === 'raster') {
             base.dataUrl = o.getSrc();
           }
@@ -1800,15 +2062,10 @@
       for (const item of snapshot) {
         if (item.customType === 'frame') {
           const frame = createPhotoFrameObject({
-            id: item.customId,
-            name: item.customName,
-            left: item.left,
-            top: item.top,
-            width: item.width,
-            height: item.height,
-            opacity: item.opacity,
-            visible: item.visible,
-            locked: item.isLocked
+            id: item.customId, name: item.customName,
+            left: item.left, top: item.top,
+            width: item.width, height: item.height,
+            opacity: item.opacity, visible: item.visible, locked: item.isLocked
           });
           frame.set({ scaleX: item.scaleX, scaleY: item.scaleY, angle: item.angle });
           state.canvas.add(frame);
@@ -1820,34 +2077,30 @@
             }
           }
         } else {
-          await addLayerObjectToCanvas({
-            id: item.customId,
-            name: item.customName,
-            type: item.customType,
-            left: item.left,
-            top: item.top,
-            width: item.width,
-            height: item.height,
-            fill: item.fill,
-            text: item.text,
-            originX: item.originX,
-            fontSize: item.fontSize,
-            fontFamily: item.fontFamily,
-            fontWeight: item.fontWeight,
-            fontStyle: item.fontStyle,
-            textAlign: item.textAlign,
-            charSpacing: item.charSpacing,
+          const added = await addLayerObjectToCanvas({
+            id: item.customId, name: item.customName, type: item.customType,
+            left: item.left, top: item.top,
+            width: item.width, height: item.height,
+            fill: item.fill, text: item.text, originX: item.originX,
+            fontSize: item.fontSize, fontFamily: item.fontFamily,
+            fontWeight: item.fontWeight, fontStyle: item.fontStyle,
+            textAlign: item.textAlign, charSpacing: item.charSpacing,
             lineHeight: item.lineHeight,
+            stroke: item.stroke, strokeWidth: item.strokeWidth,
+            textBackgroundColor: item.textBackgroundColor,
+            shadow: item.shadow,
             dataUrl: item.dataUrl,
-            opacity: item.opacity,
-            visible: item.visible,
-            locked: item.isLocked
+            opacity: item.opacity, visible: item.visible, locked: item.isLocked
           });
+          if (added) {
+            added.set({ scaleX: item.scaleX, scaleY: item.scaleY, angle: item.angle });
+          }
         }
       }
 
       state.canvas.requestRenderAll();
       state.isHistoryRestoring = false;
+      await syncActiveTemplateFramesMetadata();
       renderLayersPanel();
       updateInspectorUI();
       updateHistoryButtons();
@@ -1916,7 +2169,6 @@
 
       if (countBadge) countBadge.textContent = state.templates.length;
 
-      // Áp dụng class bố cục theo chế độ hiển thị (2 cột / 3 cột / Danh sách)
       if (state.layoutViewMode === 'grid3') {
         container.className = 'grid grid-cols-3 gap-2 content-start';
       } else if (state.layoutViewMode === 'list') {
@@ -2021,9 +2273,7 @@
             const commitRename = async () => {
               const newName = input.value.trim() || tpl.name;
               tpl.name = newName;
-              if (!tpl.isBuiltIn) {
-                await templateStore.setItem(tpl.id, tpl);
-              }
+              if (!tpl.isBuiltIn) await templateStore.setItem(tpl.id, tpl);
               if (state.activeTemplateId === tpl.id) {
                 document.getElementById('current-doc-name').textContent = newName;
               }
@@ -2081,12 +2331,10 @@
           </button>
         `;
 
-        // Drag start để thả vào khung trên Canvas
         item.addEventListener('dragstart', (e) => {
           e.dataTransfer.setData('text/photo-url', photo.dataUrl);
         });
 
-        // Click để điền nhanh vào khung đang chọn (hoặc khung trống đầu tiên)
         item.addEventListener('click', async (e) => {
           if (e.target.closest('.btn-rm-photo')) return;
           const active = state.canvas.getActiveObject();
@@ -2168,14 +2416,10 @@
           const offX = Math.round(img.left - fCenter.x);
           const offY = Math.round(img.top - fCenter.y);
 
-          const sliderX = document.getElementById('slider-img-offset-x');
-          const sliderY = document.getElementById('slider-img-offset-y');
-          if (sliderX && sliderY) {
-            sliderX.value = Math.max(-600, Math.min(600, offX));
-            sliderY.value = Math.max(-600, Math.min(600, offY));
-            document.getElementById('val-img-offset-x').textContent = `${offX}px`;
-            document.getElementById('val-img-offset-y').textContent = `${offY}px`;
-          }
+          document.getElementById('slider-img-offset-x').value = Math.max(-600, Math.min(600, offX));
+          document.getElementById('slider-img-offset-y').value = Math.max(-600, Math.min(600, offY));
+          document.getElementById('val-img-offset-x').textContent = `${offX}px`;
+          document.getElementById('val-img-offset-y').textContent = `${offY}px`;
 
           const relZoom = Math.round((img.scaleX / (img.baseCoverScale || 1)) * 100);
           document.getElementById('slider-img-zoom').value = Math.min(300, Math.max(20, relZoom));
@@ -2188,7 +2432,7 @@
           document.getElementById('frame-prop-status').textContent = 'Khung trống';
           imgControls.classList.add('opacity-40', 'pointer-events-none');
         }
-      } 
+      }
       else if (obj.customType === 'text') {
         document.getElementById('inspector-title').textContent = 'Chỉnh sửa Văn Bản';
         textEl.classList.remove('hidden');
@@ -2206,7 +2450,51 @@
 
         document.getElementById('slider-line-height').value = obj.lineHeight || 1.2;
         document.getElementById('val-line-height').textContent = Number(obj.lineHeight || 1.2).toFixed(2);
-      } 
+
+        // Đồng bộ UI Đổ bóng (Shadow)
+        const hasShadow = !!obj.shadow;
+        document.getElementById('toggle-text-shadow').checked = hasShadow;
+        const shadowControls = document.getElementById('text-shadow-controls');
+        shadowControls.classList.toggle('opacity-40', !hasShadow);
+        shadowControls.classList.toggle('pointer-events-none', !hasShadow);
+
+        if (hasShadow) {
+          const parsed = parseColorToHexAndAlpha(obj.shadow.color);
+          document.getElementById('input-shadow-color').value = parsed.hex;
+          document.getElementById('shadow-color-hex').textContent = parsed.hex;
+          const op = Math.round(parsed.alpha * 100);
+          document.getElementById('slider-shadow-opacity').value = op;
+          document.getElementById('val-shadow-opacity').textContent = `${op}%`;
+
+          const blur = Math.round(obj.shadow.blur || 0);
+          document.getElementById('slider-shadow-blur').value = blur;
+          document.getElementById('val-shadow-blur').textContent = `${blur}px`;
+
+          const ox = Math.round(obj.shadow.offsetX || 0);
+          const oy = Math.round(obj.shadow.offsetY || 0);
+          document.getElementById('slider-shadow-x').value = ox;
+          document.getElementById('val-shadow-x').textContent = `${ox}px`;
+          document.getElementById('slider-shadow-y').value = oy;
+          document.getElementById('val-shadow-y').textContent = `${oy}px`;
+        }
+
+        // Đồng bộ UI Viền chữ (Stroke)
+        const sw = Number(obj.strokeWidth || 0);
+        document.getElementById('slider-text-stroke-width').value = sw;
+        document.getElementById('val-text-stroke-width').textContent = `${sw}px`;
+        if (obj.stroke) {
+          const stHex = '#' + new fabric.Color(obj.stroke).toHex();
+          document.getElementById('input-text-stroke-color').value = stHex;
+        }
+
+        // Đồng bộ UI Nền chữ (Highlight)
+        const hasBg = !!obj.textBackgroundColor;
+        document.getElementById('toggle-text-bg').checked = hasBg;
+        if (hasBg) {
+          const bgHex = '#' + new fabric.Color(obj.textBackgroundColor).toHex();
+          document.getElementById('input-text-bg-color').value = bgHex;
+        }
+      }
       else {
         document.getElementById('inspector-title').textContent = 'Thuộc tính Layer';
         genEl.classList.remove('hidden');
@@ -2218,7 +2506,6 @@
       const list = document.getElementById('layers-list');
       list.innerHTML = '';
 
-      // Hiển thị từ trên xuống dưới (đảo ngược stack của Fabric)
       const objects = state.canvas.getObjects().filter(o => o.customType).slice().reverse();
 
       objects.forEach(obj => {
@@ -2250,6 +2537,7 @@
 
         row.addEventListener('click', (e) => {
           if (e.target.closest('button')) return;
+          if (state.workspacePanMode) toggleWorkspacePanMode(false);
           if (!obj.isLocked && obj.visible) {
             state.canvas.setActiveObject(obj);
             state.canvas.requestRenderAll();
@@ -2308,9 +2596,7 @@
           select.appendChild(opt);
         }
 
-        if (saveToDb) {
-          await fontStore.setItem(fontName, dataUrl);
-        }
+        if (saveToDb) await fontStore.setItem(fontName, dataUrl);
         return true;
       } catch (err) {
         console.error('Lỗi tải font:', err);
@@ -2328,28 +2614,22 @@
       const format = state.exportFormat;
       const quality = state.exportQuality;
 
-      // Bỏ chọn đối tượng hiện tại để không dính viền điều khiển vào ảnh xuất
       state.canvas.discardActiveObject();
 
-      // Tạm ẩn viền nét đứt của các khung trống nếu có
       const emptyFrames = state.canvas.getObjects().filter(o => o.customType === 'frame' && !o.linkedImage);
       emptyFrames.forEach(f => f.set('visible', false));
       state.canvas.requestRenderAll();
 
-      // Tính hệ số nhân để xuất đúng kích thước gốc của file PSD
       const multiplier = 1 / state.viewportZoom;
-
       const dataURL = state.canvas.toDataURL({
         format: format,
         quality: quality,
         multiplier: multiplier
       });
 
-      // Khôi phục hiển thị khung trống
       emptyFrames.forEach(f => f.set('visible', true));
       state.canvas.requestRenderAll();
 
-      // Kích hoạt tải xuống
       const link = document.createElement('a');
       link.download = `${filename}.${format === 'jpeg' ? 'jpg' : 'png'}`;
       link.href = dataURL;
@@ -2367,18 +2647,15 @@
      * ============================================================================
      */
     function bindUIEvents() {
-      // Tabs chuyển đổi Sidebar trái
       document.getElementById('tab-btn-layouts').addEventListener('click', () => switchLeftTab('layouts'));
       document.getElementById('tab-btn-photos').addEventListener('click', () => switchLeftTab('photos'));
 
-      // Tìm kiếm & lọc thẻ Layout
       document.getElementById('layout-search').addEventListener('input', (e) => {
         state.searchQuery = e.target.value;
         state.visibleTemplateLimit = 18;
         renderTemplatesList();
       });
 
-      // Chuyển đổi chế độ hiển thị thư viện (Grid 2 cột / Grid 3 cột / Danh sách)
       document.querySelectorAll('.layout-view-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('.layout-view-btn').forEach(b => {
@@ -2390,7 +2667,6 @@
         });
       });
 
-      // Sắp xếp & Lọc theo số khung
       document.getElementById('layout-sort-select').addEventListener('change', (e) => {
         state.sortBy = e.target.value;
         state.visibleTemplateLimit = 18;
@@ -2403,7 +2679,6 @@
         renderTemplatesList();
       });
 
-      // Nút tải thêm mẫu layout (Pagination)
       document.getElementById('btn-load-more-templates').addEventListener('click', () => {
         state.visibleTemplateLimit += 18;
         renderTemplatesList();
@@ -2466,7 +2741,6 @@
         photosInput.value = '';
       });
 
-      // Auto-Fill & Clear
       document.getElementById('btn-autofill-top').addEventListener('click', autoFillPhotos);
       document.getElementById('btn-autofill-sidebar').addEventListener('click', autoFillPhotos);
 
@@ -2481,12 +2755,12 @@
         renderPhotoBin();
       });
 
-      // Hoán đổi ảnh (Swap)
       document.getElementById('btn-swap-mode').addEventListener('click', () => toggleSwapMode());
       document.getElementById('btn-cancel-swap').addEventListener('click', () => toggleSwapMode(false));
 
-      // Thêm văn bản mới
+      // Thêm văn bản mới (có sẵn đổ bóng nhẹ giúp dễ nhìn trên mọi nền)
       document.getElementById('btn-add-text').addEventListener('click', () => {
+        if (state.workspacePanMode) toggleWorkspacePanMode(false);
         const txt = new fabric.IText('NHẬP NỘI DUNG', {
           left: state.nativeWidth / 2,
           top: state.nativeHeight / 2,
@@ -2495,7 +2769,9 @@
           fontSize: 64,
           fontFamily: 'Inter',
           fontWeight: 'bold',
-          fill: '#ffffff'
+          fill: '#ffffff',
+          paintFirst: 'stroke',
+          shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.45)', blur: 10, offsetX: 0, offsetY: 4 })
         });
         txt.customId = 'txt-' + Date.now();
         txt.customName = 'Văn bản mới';
@@ -2503,10 +2779,12 @@
         state.canvas.add(txt);
         state.canvas.setActiveObject(txt);
         state.canvas.requestRenderAll();
+        updateInspectorUI();
+        renderLayersPanel();
         pushHistory();
       });
 
-      // Undo / Redo & Phím tắt
+      // Undo / Redo & Phím tắt (kể cả Space Pan, H, V, 0)
       document.getElementById('btn-undo').addEventListener('click', () => {
         if (state.historyIndex > 0) {
           state.historyIndex--;
@@ -2522,37 +2800,79 @@
       });
 
       window.addEventListener('keydown', (e) => {
-        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        const activeObj = state.canvas ? state.canvas.getActiveObject() : null;
+        const isTyping = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || (activeObj && activeObj.isEditing);
+        if (isTyping) return;
+
+        // Phím Space để tạm bật chế độ nắm kéo (Pan) toàn bộ layout
+        if (e.code === 'Space' && !state.isSpacePressed) {
+          e.preventDefault();
+          state.isSpacePressed = true;
+          document.getElementById('workspace-container').classList.add('workspace-pan-ready');
+          if (state.canvas) state.canvas.selection = false;
+          return;
+        }
+
+        if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault();
+          toggleWorkspacePanMode(true);
+        } else if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault();
+          toggleWorkspacePanMode(false);
+        } else if (e.key === '0' && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault();
+          fitCanvasToWorkspace();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
           e.preventDefault();
           document.getElementById('btn-undo').click();
         } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
           e.preventDefault();
           document.getElementById('btn-redo').click();
         } else if (e.key === 'Delete' || e.key === 'Backspace') {
-          const active = state.canvas.getActiveObject();
-          if (active && !active.isEditing) {
-            if (active.customType === 'frame' && active.linkedImage) {
-              removePhotoFromFrame(active);
+          if (activeObj && !activeObj.isEditing) {
+            if (activeObj.customType === 'frame' && activeObj.linkedImage) {
+              removePhotoFromFrame(activeObj);
             } else {
-              state.canvas.remove(active);
+              const wasFrame = activeObj.customType === 'frame';
+              state.canvas.remove(activeObj);
               state.canvas.discardActiveObject();
               state.canvas.requestRenderAll();
               renderLayersPanel();
+              if (wasFrame) syncActiveTemplateFramesMetadata();
               pushHistory();
             }
           }
         }
       });
 
-      // Zoom Viewport Controls
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' && state.isSpacePressed) {
+          state.isSpacePressed = false;
+          if (!state.workspacePanMode) {
+            document.getElementById('workspace-container').classList.remove('workspace-pan-ready');
+            if (state.canvas) state.canvas.selection = true;
+          }
+        }
+      });
+
+      // Pan & Zoom Viewport Controls
+      document.getElementById('btn-toggle-hand').addEventListener('click', () => toggleWorkspacePanMode());
+      document.getElementById('btn-exit-workspace-pan').addEventListener('click', () => toggleWorkspacePanMode(false));
+
       document.getElementById('btn-zoom-in').addEventListener('click', () => {
-        state.viewportZoom = Math.min(2.5, state.viewportZoom * 1.15);
+        state.viewportZoom = Math.min(4.0, state.viewportZoom * 1.15);
         applyViewportZoom();
       });
       document.getElementById('btn-zoom-out').addEventListener('click', () => {
-        state.viewportZoom = Math.max(0.15, state.viewportZoom * 0.85);
+        state.viewportZoom = Math.max(0.1, state.viewportZoom * 0.85);
         applyViewportZoom();
+      });
+      document.getElementById('zoom-level-text').addEventListener('click', () => {
+        state.viewportZoom = 1;
+        state.panX = 0;
+        state.panY = 0;
+        applyViewportZoom();
+        applyCanvasWrapperTransform();
       });
       document.getElementById('btn-zoom-fit').addEventListener('click', fitCanvasToWorkspace);
 
@@ -2576,7 +2896,6 @@
         }
       });
 
-      // Inspector: Zoom / Rotate / Flip ảnh trong khung
       document.getElementById('slider-img-zoom').addEventListener('input', (e) => {
         const frame = state.selectedObject;
         if (!frame || !frame.linkedImage) return;
@@ -2584,6 +2903,7 @@
         document.getElementById('val-img-zoom').textContent = `${pct}%`;
         const newScale = (frame.linkedImage.baseCoverScale || 1) * (pct / 100);
         frame.linkedImage.set({ scaleX: newScale, scaleY: newScale });
+        syncGhostPreview(frame);
         state.canvas.requestRenderAll();
       });
 
@@ -2593,6 +2913,7 @@
         const deg = Number(e.target.value);
         document.getElementById('val-img-rotate').textContent = `${deg}°`;
         frame.linkedImage.set('angle', deg);
+        syncGhostPreview(frame);
         state.canvas.requestRenderAll();
       });
 
@@ -2600,6 +2921,7 @@
         const frame = state.selectedObject;
         if (!frame || !frame.linkedImage) return;
         frame.linkedImage.set('flipX', !frame.linkedImage.flipX);
+        syncGhostPreview(frame);
         state.canvas.requestRenderAll();
         pushHistory();
       });
@@ -2608,6 +2930,7 @@
         const frame = state.selectedObject;
         if (!frame || !frame.linkedImage) return;
         frame.linkedImage.set('flipY', !frame.linkedImage.flipY);
+        syncGhostPreview(frame);
         state.canvas.requestRenderAll();
         pushHistory();
       });
@@ -2620,30 +2943,15 @@
         pushHistory();
       });
 
-      // Nút bật/tắt chế độ kéo chỉnh vị trí ảnh trong khung
-      document.getElementById('btn-toggle-inner-pan').addEventListener('click', () => {
-        toggleInnerPanMode();
-      });
-      document.getElementById('btn-exit-inner-pan').addEventListener('click', () => {
-        toggleInnerPanMode(false);
-      });
+      document.getElementById('btn-toggle-inner-pan').addEventListener('click', () => toggleInnerPanMode());
+      document.getElementById('btn-exit-inner-pan').addEventListener('click', () => toggleInnerPanMode(false));
 
-      // Căn chỉnh 9 hướng & Fit Width / Height
       document.querySelectorAll('.btn-img-align').forEach(btn => {
-        btn.addEventListener('click', () => {
-          alignImageInFrame(btn.dataset.alignPos);
-        });
+        btn.addEventListener('click', () => alignImageInFrame(btn.dataset.alignPos));
       });
+      document.getElementById('btn-img-fit-width').addEventListener('click', () => fitImageDimensionInFrame('width'));
+      document.getElementById('btn-img-fit-height').addEventListener('click', () => fitImageDimensionInFrame('height'));
 
-      document.getElementById('btn-img-fit-width').addEventListener('click', () => {
-        fitImageDimensionInFrame('width');
-      });
-
-      document.getElementById('btn-img-fit-height').addEventListener('click', () => {
-        fitImageDimensionInFrame('height');
-      });
-
-      // Thanh trượt dịch chuyển X / Y ảnh trong khung
       document.getElementById('slider-img-offset-x').addEventListener('input', (e) => {
         const frame = state.selectedObject;
         if (!frame || !frame.linkedImage) return;
@@ -2668,10 +2976,11 @@
         state.canvas.requestRenderAll();
       });
 
-      // Kéo dịch chuyển (Pan) ảnh bên trong khung bằng chuột khi bật Inner Pan Mode hoặc giữ phím Alt
+      // Kéo dịch chuyển (Pan) ảnh bên trong khung
       let isPanningImage = false;
       let panStart = { x: 0, y: 0 };
       state.canvas.on('mouse:down', (opt) => {
+        if (state.workspacePanMode || state.isSpacePressed || opt.e.button === 1) return;
         const target = opt.target;
         if (target && target.customType === 'frame' && target.linkedImage && (state.innerPanMode || opt.e.altKey)) {
           isPanningImage = true;
@@ -2707,7 +3016,7 @@
         }
       });
 
-      // Inspector: Text Properties
+      // Inspector: Text Properties & Effects
       document.getElementById('input-text-content').addEventListener('input', (e) => {
         const obj = state.selectedObject;
         if (!obj || obj.customType !== 'text') return;
@@ -2723,7 +3032,6 @@
         pushHistory();
       });
 
-      // Tải lên font tùy chỉnh .TTF / .OTF
       document.getElementById('input-upload-font').addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -2806,8 +3114,64 @@
         state.canvas.requestRenderAll();
       });
 
-      // Chuyển đổi Layer thường thành Khung Ảnh
-      document.getElementById('btn-convert-to-frame').addEventListener('click', () => {
+      // Text Effect Presets
+      document.querySelectorAll('.btn-text-preset').forEach(btn => {
+        btn.addEventListener('click', () => applyTextPreset(btn.dataset.preset));
+      });
+
+      // Text Shadow Events
+      document.getElementById('toggle-text-shadow').addEventListener('change', () => {
+        applyTextShadowFromUI();
+        pushHistory();
+      });
+      ['input-shadow-color', 'slider-shadow-opacity', 'slider-shadow-blur', 'slider-shadow-x', 'slider-shadow-y'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', applyTextShadowFromUI);
+        el.addEventListener('change', pushHistory);
+      });
+
+      // Text Stroke / Outline Events
+      const updateTextStroke = () => {
+        const obj = state.selectedObject;
+        if (!obj || obj.customType !== 'text') return;
+        const w = Number(document.getElementById('slider-text-stroke-width').value);
+        const col = document.getElementById('input-text-stroke-color').value;
+        document.getElementById('val-text-stroke-width').textContent = `${w}px`;
+        obj.set({
+          stroke: w > 0 ? col : null,
+          strokeWidth: w,
+          paintFirst: 'stroke'
+        });
+        state.canvas.requestRenderAll();
+      };
+      document.getElementById('slider-text-stroke-width').addEventListener('input', updateTextStroke);
+      document.getElementById('slider-text-stroke-width').addEventListener('change', pushHistory);
+      document.getElementById('input-text-stroke-color').addEventListener('input', updateTextStroke);
+      document.getElementById('input-text-stroke-color').addEventListener('change', pushHistory);
+
+      // Text Background Highlight Events
+      const updateTextBg = () => {
+        const obj = state.selectedObject;
+        if (!obj || obj.customType !== 'text') return;
+        const enabled = document.getElementById('toggle-text-bg').checked;
+        const col = document.getElementById('input-text-bg-color').value;
+        obj.set('textBackgroundColor', enabled ? col : '');
+        state.canvas.requestRenderAll();
+      };
+      document.getElementById('toggle-text-bg').addEventListener('change', () => {
+        updateTextBg();
+        pushHistory();
+      });
+      document.getElementById('input-text-bg-color').addEventListener('input', () => {
+        if (!document.getElementById('toggle-text-bg').checked) {
+          document.getElementById('toggle-text-bg').checked = true;
+        }
+        updateTextBg();
+      });
+      document.getElementById('input-text-bg-color').addEventListener('change', pushHistory);
+
+      // Chuyển đổi Layer thường thành Khung Ảnh + CẬP NHẬT NGAY SỐ KHUNG LAYOUT
+      document.getElementById('btn-convert-to-frame').addEventListener('click', async () => {
         const obj = state.selectedObject;
         if (!obj || obj.customType === 'frame') return;
         const idx = state.canvas.getObjects().indexOf(obj);
@@ -2825,11 +3189,15 @@
         state.canvas.remove(obj);
         state.canvas.insertAt(frame, idx, false);
         state.canvas.setActiveObject(frame);
+        state.selectedObject = frame;
         state.canvas.requestRenderAll();
+
+        // Cập nhật ngay số khung vào template, thư viện bên trái, header & IndexedDB
+        const newCount = await syncActiveTemplateFramesMetadata();
         renderLayersPanel();
         updateInspectorUI();
         pushHistory();
-        showToast('Đã chuyển đổi layer thành Khung Ảnh!', 'success');
+        showToast(`Đã đánh dấu là Khung Ảnh! Layout hiện có ${newCount} khung.`, 'success');
       });
 
       // Common Opacity Slider
@@ -2870,13 +3238,16 @@
         pushHistory();
       });
 
-      document.getElementById('btn-layer-delete').addEventListener('click', () => {
+      document.getElementById('btn-layer-delete').addEventListener('click', async () => {
         const obj = state.selectedObject;
         if (!obj) return;
+        const wasFrame = obj.customType === 'frame';
         if (obj.linkedImage) state.canvas.remove(obj.linkedImage);
         state.canvas.remove(obj);
         state.canvas.discardActiveObject();
+        state.selectedObject = null;
         state.canvas.requestRenderAll();
+        if (wasFrame) await syncActiveTemplateFramesMetadata();
         renderLayersPanel();
         updateInspectorUI();
         pushHistory();
@@ -2918,19 +3289,17 @@
     }
 
     /**
-     * KHỞI TẠO TOÀN BỘ ỨNG DỤNG KHI TRANG TẢI XONG
+     * KHỞI TẠO TOÀN BỘ ỨNG DỤNG
      */
     window.addEventListener('DOMContentLoaded', async () => {
       lucide.createIcons();
       initCanvasEngine();
       bindUIEvents();
 
-      // Khôi phục font chữ tùy chỉnh từ IndexedDB
       await fontStore.iterate((dataUrl, fontName) => {
         registerCustomFont(fontName, dataUrl, false);
       });
 
-      // Nạp 2 mẫu dựng sẵn + các mẫu PSD đã lưu trong IndexedDB
       const builtIn = createMockTemplates();
       const savedTemplates = [];
       await templateStore.iterate((val) => {
@@ -2941,7 +3310,6 @@
       renderTemplatesList();
       renderPhotoBin();
 
-      // Mở sẵn mẫu đầu tiên
       await loadTemplateToCanvas(state.templates[0]);
     });
   </script>
