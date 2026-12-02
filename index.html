@@ -92,6 +92,69 @@
     .workspace-panning * {
       cursor: grabbing !important;
     }
+    /* Resizer handles */
+    .resizer-v {
+      width: 5px;
+      cursor: col-resize;
+      background-color: transparent;
+      transition: background-color 0.15s;
+      position: relative;
+      z-index: 25;
+      flex-shrink: 0;
+    }
+    .resizer-v::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 2px;
+      height: 28px;
+      border-radius: 999px;
+      background-color: #3f3f4a;
+      opacity: 0.45;
+      transition: opacity 0.15s, background-color 0.15s;
+    }
+    .resizer-v:hover,
+    .resizer-v.resizing {
+      background-color: rgba(99, 102, 241, 0.35);
+    }
+    .resizer-v:hover::after,
+    .resizer-v.resizing::after {
+      opacity: 1;
+      background-color: #818cf8;
+    }
+    .resizer-h {
+      height: 5px;
+      cursor: row-resize;
+      background-color: #1e1e24;
+      transition: background-color 0.15s;
+      position: relative;
+      z-index: 25;
+      flex-shrink: 0;
+    }
+    .resizer-h::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 32px;
+      height: 2px;
+      border-radius: 999px;
+      background-color: #3f3f4a;
+      opacity: 0.7;
+      transition: opacity 0.15s, background-color 0.15s;
+    }
+    .resizer-h:hover,
+    .resizer-h.resizing {
+      background-color: rgba(99, 102, 241, 0.45);
+    }
+    .resizer-h:hover::after,
+    .resizer-h.resizing::after {
+      opacity: 1;
+      background-color: #818cf8;
+    }
     /* Range slider styling */
     input[type="range"] {
       -webkit-appearance: none;
@@ -170,11 +233,11 @@
     </div>
   </header>
 
-  <!-- MAIN 3-COLUMN WORKSPACE -->
+  <!-- MAIN 3-COLUMN WORKSPACE WITH RESIZABLE PANELS -->
   <main class="flex-1 flex overflow-hidden">
 
-    <!-- LEFT SIDEBAR: LAYOUT LIBRARY & PHOTO BIN -->
-    <aside class="w-80 bg-studio-900 border-r border-studio-800 flex flex-col shrink-0 z-20">
+    <!-- LEFT SIDEBAR: LAYOUT LIBRARY & PHOTO BIN (RESIZABLE WIDTH) -->
+    <aside id="left-sidebar" style="width: 320px;" class="min-w-[240px] max-w-[560px] bg-studio-900 border-r border-studio-800 flex flex-col shrink-0 z-20">
       <!-- Tabs Switcher -->
       <div class="grid grid-cols-2 p-2 gap-1 bg-studio-950/60 border-b border-studio-800">
         <button id="tab-btn-layouts" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold bg-studio-800 text-white shadow transition">
@@ -300,6 +363,9 @@
       </div>
     </aside>
 
+    <!-- RESIZER: LEFT SIDEBAR <-> WORKSPACE -->
+    <div id="resizer-left" title="Kéo để mở rộng / thu gọn Thư viện & Kho ảnh" class="resizer-v"></div>
+
     <!-- CENTER WORKSPACE: CANVAS EDITOR -->
     <section id="workspace-container" class="flex-1 relative canvas-workspace-bg flex items-center justify-center overflow-hidden">
 
@@ -357,12 +423,15 @@
       </div>
     </section>
 
-    <!-- RIGHT SIDEBAR: CONTEXTUAL INSPECTOR & LAYERS -->
-    <aside class="w-80 bg-studio-900 border-l border-studio-800 flex flex-col shrink-0 z-20">
+    <!-- RESIZER: WORKSPACE <-> RIGHT SIDEBAR -->
+    <div id="resizer-right" title="Kéo để mở rộng / thu gọn bảng Chỉnh sửa & Danh sách Layer" class="resizer-v"></div>
+
+    <!-- RIGHT SIDEBAR: CONTEXTUAL INSPECTOR & LAYERS (RESIZABLE WIDTH & SPLIT HEIGHT) -->
+    <aside id="right-sidebar" style="width: 320px;" class="min-w-[260px] max-w-[560px] bg-studio-900 border-l border-studio-800 flex flex-col shrink-0 z-20">
 
       <!-- Top Half: Contextual Properties Inspector -->
-      <div class="flex-1 flex flex-col overflow-hidden border-b border-studio-800">
-        <div class="px-4 py-2.5 bg-studio-950/60 border-b border-studio-800 flex items-center justify-between">
+      <div id="right-inspector-pane" class="flex-1 min-h-[160px] flex flex-col overflow-hidden">
+        <div class="px-4 py-2.5 bg-studio-950/60 border-b border-studio-800 flex items-center justify-between shrink-0">
           <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
             <i data-lucide="sliders" class="w-3.5 h-3.5 text-indigo-400"></i>
             <span id="inspector-title">Thuộc tính đối tượng</span>
@@ -486,7 +555,7 @@
                 Căn giữa & Lấp đầy khung (Reset Cover)
               </button>
 
-              <p class="text-[11px] text-zinc-500 italic">Mẹo: Nhấn đúp vào khung đã có ảnh (hoặc giữ Alt + kéo) để di chuyển vùng ảnh hiển thị.</p>
+              <p class="text-[11px] text-zinc-500 italic">Mẹo: Chọn khung ảnh trước rồi lăn chuột để Zoom ảnh bên trong khung; nhấn đúp (hoặc giữ Alt + kéo) để chỉnh vùng hiển thị.</p>
             </div>
           </div>
 
@@ -681,9 +750,12 @@
         </div>
       </div>
 
-      <!-- Bottom Half: Layers Stack Panel -->
-      <div class="h-64 flex flex-col bg-studio-900 shrink-0">
-        <div class="px-4 py-2 bg-studio-950/60 border-b border-studio-800 flex items-center justify-between">
+      <!-- HORIZONTAL RESIZER: INSPECTOR <-> LAYERS LIST -->
+      <div id="resizer-layers" title="Kéo lên / xuống để mở rộng khung Chỉnh sửa hoặc Danh sách Layer" class="resizer-h"></div>
+
+      <!-- Bottom Half: Layers Stack Panel (RESIZABLE HEIGHT) -->
+      <div id="right-layers-pane" style="height: 256px;" class="min-h-[120px] max-h-[75vh] flex flex-col bg-studio-900 shrink-0">
+        <div class="px-4 py-2 bg-studio-950/60 border-b border-studio-800 flex items-center justify-between shrink-0">
           <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
             <i data-lucide="layers-3" class="w-3.5 h-3.5 text-emerald-400"></i>
             <span>Danh sách Layer</span>
@@ -729,7 +801,7 @@
 
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">Tên tệp xuất ra</label>
-          <input type="text" id="export-filename" value="collage-output" class="w-full bg-studio-850 border border-studio-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
+          <input type="text" id="export-filename" value="Layout Auto 1" class="w-full bg-studio-850 border border-studio-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
         </div>
 
         <div>
@@ -818,6 +890,7 @@
       isHistoryRestoring: false,
       exportFormat: 'jpeg',
       exportQuality: 0.95,
+      exportSequence: Number(localStorage.getItem('psd_studio_export_seq') || 1),
       customFonts: []
     };
 
@@ -876,6 +949,90 @@
       } catch {
         return { hex: '#000000', alpha: 0.7 };
       }
+    }
+
+    /**
+     * ============================================================================
+     * 3B. KÉO MỞ RỘNG CÁC KHUNG GIAO DIỆN (SIDEBAR TRÁI, SIDEBAR PHẢI, LAYER LIST)
+     * ============================================================================
+     */
+    function initPanelResizers() {
+      const leftSidebar = document.getElementById('left-sidebar');
+      const rightSidebar = document.getElementById('right-sidebar');
+      const rightLayersPane = document.getElementById('right-layers-pane');
+      const resizerLeft = document.getElementById('resizer-left');
+      const resizerRight = document.getElementById('resizer-right');
+      const resizerLayers = document.getElementById('resizer-layers');
+
+      // Khôi phục kích thước đã lưu nếu có
+      const savedLeftW = localStorage.getItem('psd_studio_left_w');
+      const savedRightW = localStorage.getItem('psd_studio_right_w');
+      const savedLayersH = localStorage.getItem('psd_studio_layers_h');
+      if (savedLeftW) leftSidebar.style.width = `${Math.max(240, Math.min(560, Number(savedLeftW)))}px`;
+      if (savedRightW) rightSidebar.style.width = `${Math.max(260, Math.min(560, Number(savedRightW)))}px`;
+      if (savedLayersH) rightLayersPane.style.height = `${Math.max(120, Math.min(600, Number(savedLayersH)))}px`;
+
+      let activeResize = null; // 'left' | 'right' | 'layers'
+      let startPos = 0;
+      let startSize = 0;
+
+      resizerLeft.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        activeResize = 'left';
+        startPos = e.clientX;
+        startSize = leftSidebar.getBoundingClientRect().width;
+        resizerLeft.classList.add('resizing');
+        document.body.style.cursor = 'col-resize';
+      });
+
+      resizerRight.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        activeResize = 'right';
+        startPos = e.clientX;
+        startSize = rightSidebar.getBoundingClientRect().width;
+        resizerRight.classList.add('resizing');
+        document.body.style.cursor = 'col-resize';
+      });
+
+      resizerLayers.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        activeResize = 'layers';
+        startPos = e.clientY;
+        startSize = rightLayersPane.getBoundingClientRect().height;
+        resizerLayers.classList.add('resizing');
+        document.body.style.cursor = 'row-resize';
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!activeResize) return;
+        if (activeResize === 'left') {
+          const nextW = Math.max(240, Math.min(560, startSize + (e.clientX - startPos)));
+          leftSidebar.style.width = `${nextW}px`;
+        } else if (activeResize === 'right') {
+          const nextW = Math.max(260, Math.min(560, startSize - (e.clientX - startPos)));
+          rightSidebar.style.width = `${nextW}px`;
+        } else if (activeResize === 'layers') {
+          const maxH = Math.max(220, rightSidebar.getBoundingClientRect().height - 180);
+          const nextH = Math.max(120, Math.min(maxH, startSize - (e.clientY - startPos)));
+          rightLayersPane.style.height = `${nextH}px`;
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!activeResize) return;
+        if (activeResize === 'left') {
+          localStorage.setItem('psd_studio_left_w', Math.round(leftSidebar.getBoundingClientRect().width));
+          resizerLeft.classList.remove('resizing');
+        } else if (activeResize === 'right') {
+          localStorage.setItem('psd_studio_right_w', Math.round(rightSidebar.getBoundingClientRect().width));
+          resizerRight.classList.remove('resizing');
+        } else if (activeResize === 'layers') {
+          localStorage.setItem('psd_studio_layers_h', Math.round(rightLayersPane.getBoundingClientRect().height));
+          resizerLayers.classList.remove('resizing');
+        }
+        activeResize = null;
+        document.body.style.cursor = '';
+      });
     }
 
     /**
@@ -1280,10 +1437,13 @@
         }
       });
 
-      // Xử lý lăn chuột: Ctrl+Wheel hoặc Hand Mode -> Zoom toàn bộ Layout; nếu trỏ lên khung có ảnh -> Zoom ảnh trong khung
+      // Xử lý lăn chuột:
+      // - CHỈ cho phép thu phóng ảnh trong khung khi layer khung ảnh đó ĐÃ ĐƯỢC CHỌN (activeObject === target)
+      // - Khi chưa chọn layer (hoặc trỏ ra ngoài / giữ Ctrl), lăn chuột sẽ Zoom toàn bộ layout
       state.canvas.on('mouse:wheel', (opt) => {
         const e = opt.e;
         const target = opt.target;
+        const activeObj = state.canvas.getActiveObject();
 
         if (e.ctrlKey || e.metaKey || state.workspacePanMode || state.isSpacePressed) {
           e.preventDefault();
@@ -1292,7 +1452,14 @@
           return;
         }
 
-        if (target && target.customType === 'frame' && target.linkedImage) {
+        const isSelectedFrameWithImage = (
+          target &&
+          activeObj === target &&
+          target.customType === 'frame' &&
+          target.linkedImage
+        );
+
+        if (isSelectedFrameWithImage) {
           e.preventDefault();
           e.stopPropagation();
           const img = target.linkedImage;
@@ -1324,7 +1491,6 @@
         const isMiddleClick = e.button === 1;
         const isLeftPan = e.button === 0 && (state.workspacePanMode || state.isSpacePressed);
 
-        // Nếu đang ở chế độ Pan -> bắt đầu kéo di chuyển toàn bộ layout
         if (isMiddleClick || isLeftPan) {
           if (e.target.closest('button')) return;
           e.preventDefault();
@@ -1338,7 +1504,6 @@
           return;
         }
 
-        // Nếu bấm chuột trái ra khoảng trống đen bên ngoài layout (ngoài #canvas-wrapper và không bấm vào nút UI nổi)
         if (e.button === 0 && !e.target.closest('#canvas-wrapper') && !e.target.closest('button')) {
           clearCanvasSelection();
         }
@@ -1370,7 +1535,7 @@
         for (let i = objects.length - 1; i >= 0; i--) {
           const obj = objects[i];
           if (obj.customType === 'frame' && obj.visible && obj.containsPoint(pointer)) {
-            placePhotoIntoFrame(obj, photoDataUrl);
+            placePhotoIntoFrame(obj, photoDataUrl, true);
             pushHistory();
             break;
           }
@@ -1628,23 +1793,82 @@
     }
 
     /**
-     * Bật/tắt bộ lọc đen trắng (Grayscale) cho ảnh trong khung
+     * Bật/tắt chế độ ảnh Đen Trắng (B&W) ổn định bằng cách kết xuất trực tiếp
+     * thang độ xám pixel-by-pixel (tránh lỗi WebGL texture bị trắng/mất hình của Fabric).
      */
     function applyImageGrayscaleFilter(img, isGrayscale) {
-      if (!img) return;
-      img.isGrayscale = !!isGrayscale;
-      if (isGrayscale) {
-        img.filters = [new fabric.Image.filters.Grayscale()];
-      } else {
-        img.filters = [];
+      if (!img) return Promise.resolve();
+      const targetGray = !!isGrayscale;
+      img.isGrayscale = targetGray;
+
+      // Lưu trữ HTMLImageElement màu gốc ngay lần đầu
+      if (!img._originalElement) {
+        img._originalElement = img.getElement();
       }
-      img.applyFilters();
+
+      const origEl = img._originalElement;
+      if (!origEl) return Promise.resolve();
+
+      if (!targetGray) {
+        img.filters = [];
+        img.setElement(origEl);
+        img.dirty = true;
+        if (state.canvas) state.canvas.requestRenderAll();
+        return Promise.resolve();
+      }
+
+      return new Promise((resolve) => {
+        const renderGrayscale = () => {
+          const w = origEl.naturalWidth || origEl.width;
+          const h = origEl.naturalHeight || origEl.height;
+          if (!w || !h) {
+            resolve();
+            return;
+          }
+
+          const offscreen = document.createElement('canvas');
+          offscreen.width = w;
+          offscreen.height = h;
+          const ctx = offscreen.getContext('2d');
+          ctx.drawImage(origEl, 0, 0, w, h);
+
+          try {
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+            for (let i = 0; i < data.length; i += 4) {
+              // Công thức chuẩn Luminance Rec.709 cho ảnh đen trắng có chiều sâu
+              const lum = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+              data[i] = lum;
+              data[i + 1] = lum;
+              data[i + 2] = lum;
+            }
+            ctx.putImageData(imgData, 0, 0);
+          } catch (err) {
+            // Fallback CSS filter nếu canvas bị tainted
+            ctx.clearRect(0, 0, w, h);
+            ctx.filter = 'grayscale(100%)';
+            ctx.drawImage(origEl, 0, 0, w, h);
+          }
+
+          img.filters = [];
+          img.setElement(offscreen);
+          img.dirty = true;
+          if (state.canvas) state.canvas.requestRenderAll();
+          resolve();
+        };
+
+        if (origEl.complete === false) {
+          origEl.onload = renderGrayscale;
+        } else {
+          renderGrayscale();
+        }
+      });
     }
 
     function placePhotoIntoFrame(frame, photoDataUrl, preserveGrayscale = false) {
       const prevGrayscale = preserveGrayscale && frame.linkedImage ? !!frame.linkedImage.isGrayscale : false;
       return new Promise((resolve) => {
-        fabric.Image.fromURL(photoDataUrl, (img) => {
+        fabric.Image.fromURL(photoDataUrl, async (img) => {
           if (frame.linkedImage) state.canvas.remove(frame.linkedImage);
 
           const fW = frame.getScaledWidth();
@@ -1669,8 +1893,10 @@
           });
 
           img.baseCoverScale = scale;
+          img._originalElement = img.getElement();
+
           if (prevGrayscale) {
-            applyImageGrayscaleFilter(img, true);
+            await applyImageGrayscaleFilter(img, true);
           } else {
             img.isGrayscale = false;
           }
@@ -1764,27 +1990,39 @@
       clearGhostPreview();
       if (!frame || !frame.linkedImage) return;
       const img = frame.linkedImage;
-      img.clone((cloned) => {
-        cloned.set({
-          clipPath: null, opacity: 0.28,
-          selectable: false, evented: false,
-          stroke: '#818cf8', strokeWidth: 2
-        });
-        state.ghostPreviewImg = cloned;
-        const frameIdx = state.canvas.getObjects().indexOf(frame);
-        state.canvas.insertAt(cloned, Math.max(0, frameIdx), false);
-        state.canvas.requestRenderAll();
+      const ghost = new fabric.Image(img.getElement(), {
+        left: img.left,
+        top: img.top,
+        originX: img.originX,
+        originY: img.originY,
+        scaleX: img.scaleX,
+        scaleY: img.scaleY,
+        angle: img.angle,
+        flipX: img.flipX,
+        flipY: img.flipY,
+        clipPath: null,
+        opacity: 0.28,
+        selectable: false,
+        evented: false,
+        stroke: '#818cf8',
+        strokeWidth: 2
       });
+      state.ghostPreviewImg = ghost;
+      const frameIdx = state.canvas.getObjects().indexOf(frame);
+      state.canvas.insertAt(ghost, Math.max(0, frameIdx), false);
+      state.canvas.requestRenderAll();
     }
 
     function syncGhostPreview(frame) {
       if (!state.ghostPreviewImg || !frame || !frame.linkedImage) return;
       const img = frame.linkedImage;
+      state.ghostPreviewImg.setElement(img.getElement());
       state.ghostPreviewImg.set({
         left: img.left, top: img.top,
         scaleX: img.scaleX, scaleY: img.scaleY,
         angle: img.angle, flipX: img.flipX, flipY: img.flipY
       });
+      state.ghostPreviewImg.dirty = true;
       state.ghostPreviewImg.setCoords();
     }
 
@@ -2013,9 +2251,9 @@
         const urlA = state.swapSourceFrame.photoDataUrl;
         const urlB = targetFrame.photoDataUrl;
 
-        await placePhotoIntoFrame(targetFrame, urlA);
+        await placePhotoIntoFrame(targetFrame, urlA, true);
         if (urlB) {
-          await placePhotoIntoFrame(state.swapSourceFrame, urlB);
+          await placePhotoIntoFrame(state.swapSourceFrame, urlB, true);
         } else {
           removePhotoFromFrame(state.swapSourceFrame);
         }
@@ -2126,7 +2364,7 @@
                 flipX: item.imgState.flipX,
                 flipY: item.imgState.flipY
               });
-              applyImageGrayscaleFilter(frame.linkedImage, !!item.imgState.isGrayscale);
+              await applyImageGrayscaleFilter(frame.linkedImage, !!item.imgState.isGrayscale);
               frame.linkedImage.setCoords();
             }
           }
@@ -2664,7 +2902,8 @@
      * ============================================================================
      */
     function exportFinalImage() {
-      const filename = (document.getElementById('export-filename').value.trim() || 'psd-collage-export');
+      const defaultName = `Layout Auto ${state.exportSequence}`;
+      const filename = (document.getElementById('export-filename').value.trim() || defaultName);
       const format = state.exportFormat;
       const quality = state.exportQuality;
 
@@ -2691,8 +2930,12 @@
       link.click();
       document.body.removeChild(link);
 
+      // Tăng số thứ tự tự động cho lần xuất tiếp theo để không bao giờ bị trùng tên
+      state.exportSequence += 1;
+      localStorage.setItem('psd_studio_export_seq', String(state.exportSequence));
+
       document.getElementById('export-modal').classList.add('hidden');
-      showToast(`Đã xuất ảnh ${state.nativeWidth}×${state.nativeHeight}px thành công!`, 'success');
+      showToast(`Đã xuất file "${filename}.${format === 'jpeg' ? 'jpg' : 'png'}" thành công!`, 'success');
     }
 
     /**
@@ -2838,7 +3081,7 @@
         pushHistory();
       });
 
-      // Undo / Redo & Phím tắt (Phím V bật/tắt Kéo xem, Space giữ để kéo, 0 vừa khung, Esc bỏ chọn)
+      // Undo / Redo & Phím tắt
       document.getElementById('btn-undo').addEventListener('click', () => {
         if (state.historyIndex > 0) {
           state.historyIndex--;
@@ -2866,7 +3109,6 @@
           return;
         }
 
-        // Phím V: Bật / Tắt chế độ Kéo xem toàn bộ layout
         if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();
           toggleWorkspacePanMode();
@@ -2950,12 +3192,12 @@
         }
       });
 
-      document.getElementById('toggle-img-bw').addEventListener('change', (e) => {
+      document.getElementById('toggle-img-bw').addEventListener('change', async (e) => {
         const frame = state.selectedObject;
         if (!frame || !frame.linkedImage) return;
-        applyImageGrayscaleFilter(frame.linkedImage, e.target.checked);
+        await applyImageGrayscaleFilter(frame.linkedImage, e.target.checked);
         if (state.ghostPreviewImg) {
-          applyImageGrayscaleFilter(state.ghostPreviewImg, e.target.checked);
+          syncGhostPreview(frame);
         }
         state.canvas.requestRenderAll();
         pushHistory();
@@ -3313,11 +3555,10 @@
         pushHistory();
       });
 
-      // Export Modal Events
+      // Export Modal Events (Tên file mặc định là "Layout Auto <số thứ tự>")
       document.getElementById('btn-open-export').addEventListener('click', () => {
         document.getElementById('export-resolution-info').textContent = `${state.nativeWidth} × ${state.nativeHeight} px`;
-        const docName = document.getElementById('current-doc-name').textContent.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        document.getElementById('export-filename').value = `${docName}-export`;
+        document.getElementById('export-filename').value = `Layout Auto ${state.exportSequence}`;
         document.getElementById('export-modal').classList.remove('hidden');
       });
 
@@ -3353,6 +3594,7 @@
      */
     window.addEventListener('DOMContentLoaded', async () => {
       lucide.createIcons();
+      initPanelResizers();
       initCanvasEngine();
       bindUIEvents();
 
