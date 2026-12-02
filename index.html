@@ -320,8 +320,8 @@
       <!-- Workspace Pan Mode Banner -->
       <div id="workspace-pan-banner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-amber-600 text-white px-4 py-2 rounded-full shadow-xl flex items-center gap-3 text-xs font-medium">
         <i data-lucide="hand" class="w-4 h-4"></i>
-        <span>Chế độ Bàn tay (H): Kéo chuột để di chuyển layout • Lăn chuột để Zoom</span>
-        <button id="btn-exit-workspace-pan" class="bg-black/25 hover:bg-black/40 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">Thoát (V)</button>
+        <span>Chế độ Kéo xem (V): Kéo chuột để di chuyển layout • Lăn chuột để Zoom</span>
+        <button id="btn-exit-workspace-pan" class="bg-black/25 hover:bg-black/40 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">Tắt (V)</button>
       </div>
 
       <!-- Canvas Wrapper (Transformable for smooth Pan) -->
@@ -331,10 +331,10 @@
 
       <!-- Bottom Floating Pan & Zoom Viewport Controls -->
       <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 bg-studio-900/95 backdrop-blur-md border border-studio-700/80 px-2.5 py-1.5 rounded-full shadow-xl flex items-center gap-1.5">
-        <!-- Hand / Pan Tool Toggle -->
-        <button id="btn-toggle-hand" title="Kéo xem layout (Phím H hoặc giữ Space + Kéo)" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full hover:bg-studio-700 text-zinc-300 text-[11px] font-medium transition">
+        <!-- Hand / Pan Tool Toggle (Phím V) -->
+        <button id="btn-toggle-hand" title="Bật/Tắt Kéo xem layout (Phím V hoặc giữ Space + Kéo)" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full hover:bg-studio-700 text-zinc-300 text-[11px] font-medium transition">
           <i data-lucide="hand" class="w-3.5 h-3.5"></i>
-          <span>Kéo xem</span>
+          <span>Kéo xem (V)</span>
         </button>
         <div class="w-[1px] h-4 bg-studio-700"></div>
         <button id="btn-zoom-out" title="Thu nhỏ vùng nhìn (Ctrl + -)" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-300 transition">
@@ -353,7 +353,7 @@
 
       <!-- Subtle Pan/Zoom Shortcut Hint -->
       <div class="hidden lg:flex absolute bottom-4 right-4 z-10 text-[10px] text-zinc-500 bg-studio-950/70 border border-studio-800/80 px-2.5 py-1 rounded-full pointer-events-none">
-        Giữ <span class="text-zinc-300 font-mono mx-1">Space</span> + Kéo để di chuyển • <span class="text-zinc-300 font-mono mx-1">Ctrl</span> + Lăn chuột để Zoom
+        Phím <span class="text-zinc-300 font-mono mx-1">V</span> để bật/tắt Kéo xem • Click vùng đen ngoài để bỏ chọn
       </div>
     </section>
 
@@ -396,6 +396,18 @@
 
             <!-- Image Inside Frame Controls -->
             <div id="frame-image-controls" class="space-y-3.5">
+              <!-- Black & White (Grayscale) Toggle -->
+              <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="contrast" class="w-4 h-4 text-zinc-300"></i>
+                  <div>
+                    <div class="text-xs font-medium text-zinc-200">Ảnh đen trắng (B&W)</div>
+                    <div class="text-[10px] text-zinc-500">Chuyển sang thang độ xám cổ điển</div>
+                  </div>
+                </div>
+                <input type="checkbox" id="toggle-img-bw" class="accent-indigo-500 w-4 h-4 rounded cursor-pointer" />
+              </div>
+
               <button id="btn-toggle-inner-pan" class="w-full py-2 px-3 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-200 text-xs font-semibold flex items-center justify-center gap-2 transition">
                 <i data-lucide="move" class="w-3.5 h-3.5"></i>
                 <span id="label-toggle-inner-pan">Kéo chỉnh vị trí ảnh trong khung</span>
@@ -1134,7 +1146,6 @@
       const tpl = state.templates.find(t => t.id === state.activeTemplateId);
       if (!tpl || !state.canvas) return 0;
 
-      // Xây dựng lại danh sách layers của template từ canvas hiện tại (giữ lại định nghĩa layer gốc)
       const canvasObjects = state.canvas.getObjects().filter(o => o.customType);
       tpl.layers = canvasObjects.map(o => {
         const base = {
@@ -1185,16 +1196,13 @@
 
       const frameCount = tpl.layers.filter(l => l.type === 'frame').length;
 
-      // Cập nhật lại tag 'Nhiều ảnh'
       const baseTags = (tpl.tags || []).filter(t => t !== 'Nhiều ảnh');
       if (frameCount > 1) baseTags.push('Nhiều ảnh');
       tpl.tags = baseTags;
 
-      // Cập nhật header bar
       const headerFramesEl = document.getElementById('current-doc-frames');
       if (headerFramesEl) headerFramesEl.textContent = `${frameCount} khung`;
 
-      // Lưu vào IndexedDB nếu là template người dùng tải lên
       if (!tpl.isBuiltIn) {
         try {
           await templateStore.setItem(tpl.id, tpl);
@@ -1203,16 +1211,29 @@
         }
       }
 
-      // Render lại danh sách thư viện ngay lập tức để số khung cập nhật real-time
       renderTemplatesList();
       return frameCount;
     }
 
     /**
      * ============================================================================
-     * 6. FABRIC.JS CANVAS ENGINE & PAN/ZOOM TOÀN BỘ WORKSPACE
+     * 6. FABRIC.JS CANVAS ENGINE, BỎ CHỌN KHI BẤM VÙNG ĐEN & PAN/ZOOM
      * ============================================================================
      */
+    function clearCanvasSelection() {
+      if (!state.canvas) return;
+      if (state.innerPanMode) toggleInnerPanMode(false);
+      const active = state.canvas.getActiveObject();
+      if (active && active.isEditing) {
+        active.exitEditing();
+      }
+      state.canvas.discardActiveObject();
+      state.selectedObject = null;
+      state.canvas.requestRenderAll();
+      updateInspectorUI();
+      renderLayersPanel();
+    }
+
     function initCanvasEngine() {
       state.canvas = new fabric.Canvas('studio-canvas', {
         preserveObjectStacking: true,
@@ -1259,12 +1280,11 @@
         }
       });
 
-      // Xử lý lăn chuột: Ctrl+Wheel hoặc Hand Mode -> Zoom toàn bộ Layout; nếu trỏ lên khung có ảnh (không giữ Ctrl) -> Zoom ảnh trong khung
+      // Xử lý lăn chuột: Ctrl+Wheel hoặc Hand Mode -> Zoom toàn bộ Layout; nếu trỏ lên khung có ảnh -> Zoom ảnh trong khung
       state.canvas.on('mouse:wheel', (opt) => {
         const e = opt.e;
         const target = opt.target;
 
-        // Nếu đang giữ Ctrl/Meta hoặc bật chế độ Hand Mode -> Zoom toàn bộ layout
         if (e.ctrlKey || e.metaKey || state.workspacePanMode || state.isSpacePressed) {
           e.preventDefault();
           e.stopPropagation();
@@ -1272,7 +1292,6 @@
           return;
         }
 
-        // Nếu trỏ đúng vào khung ảnh đã có ảnh -> Zoom ảnh bên trong khung
         if (target && target.customType === 'frame' && target.linkedImage) {
           e.preventDefault();
           e.stopPropagation();
@@ -1285,7 +1304,6 @@
           state.canvas.requestRenderAll();
           updateInspectorUI();
         } else {
-          // Lăn chuột trên vùng không phải khung có ảnh -> Zoom toàn bộ layout
           e.preventDefault();
           e.stopPropagation();
           zoomWorkspaceByDelta(e.deltaY);
@@ -1301,23 +1319,29 @@
         }
       }, { passive: false });
 
-      // NẮM KÉO (PAN) TOÀN BỘ LAYOUT TRONG WORKSPACE
+      // NẮM KÉO (PAN) TOÀN BỘ LAYOUT TRONG WORKSPACE + BẤM VÙNG ĐEN BÊN NGOÀI ĐỂ BỎ CHỌN KHUNG
       workspaceEl.addEventListener('mousedown', (e) => {
         const isMiddleClick = e.button === 1;
         const isLeftPan = e.button === 0 && (state.workspacePanMode || state.isSpacePressed);
-        if (!isMiddleClick && !isLeftPan) return;
 
-        // Tránh chặn click vào các nút floating controls
-        if (e.target.closest('button')) return;
+        // Nếu đang ở chế độ Pan -> bắt đầu kéo di chuyển toàn bộ layout
+        if (isMiddleClick || isLeftPan) {
+          if (e.target.closest('button')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          state.isWorkspacePanning = true;
+          state.workspacePanStart = {
+            x: e.clientX - state.panX,
+            y: e.clientY - state.panY
+          };
+          workspaceEl.classList.add('workspace-panning');
+          return;
+        }
 
-        e.preventDefault();
-        e.stopPropagation();
-        state.isWorkspacePanning = true;
-        state.workspacePanStart = {
-          x: e.clientX - state.panX,
-          y: e.clientY - state.panY
-        };
-        workspaceEl.classList.add('workspace-panning');
+        // Nếu bấm chuột trái ra khoảng trống đen bên ngoài layout (ngoài #canvas-wrapper và không bấm vào nút UI nổi)
+        if (e.button === 0 && !e.target.closest('#canvas-wrapper') && !e.target.closest('button')) {
+          clearCanvasSelection();
+        }
       }, true);
 
       window.addEventListener('mousemove', (e) => {
@@ -1377,8 +1401,7 @@
       if (state.canvas) {
         state.canvas.selection = !state.workspacePanMode && !state.isSpacePressed;
         if (state.workspacePanMode) {
-          state.canvas.discardActiveObject();
-          state.canvas.requestRenderAll();
+          clearCanvasSelection();
         }
       }
     }
@@ -1456,7 +1479,7 @@
     }
 
     /**
-     * Tạo đối tượng Fabric từ dữ liệu layer (hỗ trợ đầy đủ hiệu ứng chữ)
+     * Tạo đối tượng Fabric từ dữ liệu layer
      */
     function addLayerObjectToCanvas(layer) {
       return new Promise((resolve) => {
@@ -1604,7 +1627,22 @@
       frame._lastTop = frame.top;
     }
 
-    function placePhotoIntoFrame(frame, photoDataUrl) {
+    /**
+     * Bật/tắt bộ lọc đen trắng (Grayscale) cho ảnh trong khung
+     */
+    function applyImageGrayscaleFilter(img, isGrayscale) {
+      if (!img) return;
+      img.isGrayscale = !!isGrayscale;
+      if (isGrayscale) {
+        img.filters = [new fabric.Image.filters.Grayscale()];
+      } else {
+        img.filters = [];
+      }
+      img.applyFilters();
+    }
+
+    function placePhotoIntoFrame(frame, photoDataUrl, preserveGrayscale = false) {
+      const prevGrayscale = preserveGrayscale && frame.linkedImage ? !!frame.linkedImage.isGrayscale : false;
       return new Promise((resolve) => {
         fabric.Image.fromURL(photoDataUrl, (img) => {
           if (frame.linkedImage) state.canvas.remove(frame.linkedImage);
@@ -1631,6 +1669,12 @@
           });
 
           img.baseCoverScale = scale;
+          if (prevGrayscale) {
+            applyImageGrayscaleFilter(img, true);
+          } else {
+            img.isGrayscale = false;
+          }
+
           frame.linkedImage = img;
           frame.photoDataUrl = photoDataUrl;
           frame._lastLeft = frame.left;
@@ -1933,7 +1977,7 @@
       }
 
       for (let i = 0; i < frames.length; i++) {
-        await placePhotoIntoFrame(frames[i], pool[i].dataUrl);
+        await placePhotoIntoFrame(frames[i], pool[i].dataUrl, true);
       }
 
       pushHistory();
@@ -1984,7 +2028,7 @@
 
     /**
      * ============================================================================
-     * 8. QUẢN LÝ LỊCH SỬ UNDO / REDO (BẢO TOÀN HIỆU ỨNG CHỮ)
+     * 8. QUẢN LÝ LỊCH SỬ UNDO / REDO (BẢO TOÀN HIỆU ỨNG CHỮ & ĐEN TRẮNG)
      * ============================================================================
      */
     function pushHistory() {
@@ -2024,7 +2068,8 @@
               base.imgState = {
                 left: o.linkedImage.left, top: o.linkedImage.top,
                 scaleX: o.linkedImage.scaleX, scaleY: o.linkedImage.scaleY,
-                angle: o.linkedImage.angle, flipX: o.linkedImage.flipX, flipY: o.linkedImage.flipY
+                angle: o.linkedImage.angle, flipX: o.linkedImage.flipX, flipY: o.linkedImage.flipY,
+                isGrayscale: !!o.linkedImage.isGrayscale
               };
             }
           } else if (o.customType === 'text') {
@@ -2072,7 +2117,16 @@
           if (item.photoDataUrl) {
             await placePhotoIntoFrame(frame, item.photoDataUrl);
             if (item.imgState && frame.linkedImage) {
-              frame.linkedImage.set(item.imgState);
+              frame.linkedImage.set({
+                left: item.imgState.left,
+                top: item.imgState.top,
+                scaleX: item.imgState.scaleX,
+                scaleY: item.imgState.scaleY,
+                angle: item.imgState.angle,
+                flipX: item.imgState.flipX,
+                flipY: item.imgState.flipY
+              });
+              applyImageGrayscaleFilter(frame.linkedImage, !!item.imgState.isGrayscale);
               frame.linkedImage.setCoords();
             }
           }
@@ -2339,12 +2393,12 @@
           if (e.target.closest('.btn-rm-photo')) return;
           const active = state.canvas.getActiveObject();
           if (active && active.customType === 'frame') {
-            await placePhotoIntoFrame(active, photo.dataUrl);
+            await placePhotoIntoFrame(active, photo.dataUrl, true);
             pushHistory();
           } else {
             const emptyFrame = state.canvas.getObjects().find(o => o.customType === 'frame' && !o.linkedImage && o.visible);
             if (emptyFrame) {
-              await placePhotoIntoFrame(emptyFrame, photo.dataUrl);
+              await placePhotoIntoFrame(emptyFrame, photo.dataUrl, true);
               pushHistory();
             } else {
               showToast('Hãy chọn một khung ảnh trên Canvas hoặc nhấn Auto-Fill.', 'info');
@@ -2412,6 +2466,8 @@
           imgControls.classList.remove('opacity-40', 'pointer-events-none');
 
           const img = obj.linkedImage;
+          document.getElementById('toggle-img-bw').checked = !!img.isGrayscale;
+
           const fCenter = obj.getCenterPoint();
           const offX = Math.round(img.left - fCenter.x);
           const offY = Math.round(img.top - fCenter.y);
@@ -2430,6 +2486,7 @@
           document.getElementById('val-img-rotate').textContent = `${rot}°`;
         } else {
           document.getElementById('frame-prop-status').textContent = 'Khung trống';
+          document.getElementById('toggle-img-bw').checked = false;
           imgControls.classList.add('opacity-40', 'pointer-events-none');
         }
       }
@@ -2451,7 +2508,6 @@
         document.getElementById('slider-line-height').value = obj.lineHeight || 1.2;
         document.getElementById('val-line-height').textContent = Number(obj.lineHeight || 1.2).toFixed(2);
 
-        // Đồng bộ UI Đổ bóng (Shadow)
         const hasShadow = !!obj.shadow;
         document.getElementById('toggle-text-shadow').checked = hasShadow;
         const shadowControls = document.getElementById('text-shadow-controls');
@@ -2478,7 +2534,6 @@
           document.getElementById('val-shadow-y').textContent = `${oy}px`;
         }
 
-        // Đồng bộ UI Viền chữ (Stroke)
         const sw = Number(obj.strokeWidth || 0);
         document.getElementById('slider-text-stroke-width').value = sw;
         document.getElementById('val-text-stroke-width').textContent = `${sw}px`;
@@ -2487,7 +2542,6 @@
           document.getElementById('input-text-stroke-color').value = stHex;
         }
 
-        // Đồng bộ UI Nền chữ (Highlight)
         const hasBg = !!obj.textBackgroundColor;
         document.getElementById('toggle-text-bg').checked = hasBg;
         if (hasBg) {
@@ -2614,7 +2668,7 @@
       const format = state.exportFormat;
       const quality = state.exportQuality;
 
-      state.canvas.discardActiveObject();
+      clearCanvasSelection();
 
       const emptyFrames = state.canvas.getObjects().filter(o => o.customType === 'frame' && !o.linkedImage);
       emptyFrames.forEach(f => f.set('visible', false));
@@ -2758,7 +2812,7 @@
       document.getElementById('btn-swap-mode').addEventListener('click', () => toggleSwapMode());
       document.getElementById('btn-cancel-swap').addEventListener('click', () => toggleSwapMode(false));
 
-      // Thêm văn bản mới (có sẵn đổ bóng nhẹ giúp dễ nhìn trên mọi nền)
+      // Thêm văn bản mới
       document.getElementById('btn-add-text').addEventListener('click', () => {
         if (state.workspacePanMode) toggleWorkspacePanMode(false);
         const txt = new fabric.IText('NHẬP NỘI DUNG', {
@@ -2784,7 +2838,7 @@
         pushHistory();
       });
 
-      // Undo / Redo & Phím tắt (kể cả Space Pan, H, V, 0)
+      // Undo / Redo & Phím tắt (Phím V bật/tắt Kéo xem, Space giữ để kéo, 0 vừa khung, Esc bỏ chọn)
       document.getElementById('btn-undo').addEventListener('click', () => {
         if (state.historyIndex > 0) {
           state.historyIndex--;
@@ -2804,7 +2858,6 @@
         const isTyping = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || (activeObj && activeObj.isEditing);
         if (isTyping) return;
 
-        // Phím Space để tạm bật chế độ nắm kéo (Pan) toàn bộ layout
         if (e.code === 'Space' && !state.isSpacePressed) {
           e.preventDefault();
           state.isSpacePressed = true;
@@ -2813,12 +2866,13 @@
           return;
         }
 
-        if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey) {
+        // Phím V: Bật / Tắt chế độ Kéo xem toàn bộ layout
+        if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();
-          toggleWorkspacePanMode(true);
-        } else if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey) {
-          e.preventDefault();
-          toggleWorkspacePanMode(false);
+          toggleWorkspacePanMode();
+        } else if (e.key === 'Escape') {
+          if (state.workspacePanMode) toggleWorkspacePanMode(false);
+          clearCanvasSelection();
         } else if (e.key === '0' && !e.ctrlKey && !e.metaKey) {
           e.preventDefault();
           fitCanvasToWorkspace();
@@ -2876,14 +2930,14 @@
       });
       document.getElementById('btn-zoom-fit').addEventListener('click', fitCanvasToWorkspace);
 
-      // Inspector: Thay ảnh / Xóa ảnh khung
+      // Inspector: Thay ảnh / Xóa ảnh khung / Đen trắng (Grayscale)
       document.getElementById('input-replace-frame-photo').addEventListener('change', (e) => {
         const file = e.target.files?.[0];
         const frame = state.selectedObject;
         if (!file || !frame || frame.customType !== 'frame') return;
         const reader = new FileReader();
         reader.onload = async (ev) => {
-          await placePhotoIntoFrame(frame, ev.target.result);
+          await placePhotoIntoFrame(frame, ev.target.result, true);
           pushHistory();
         };
         reader.readAsDataURL(file);
@@ -2894,6 +2948,17 @@
         if (state.selectedObject && state.selectedObject.customType === 'frame') {
           removePhotoFromFrame(state.selectedObject);
         }
+      });
+
+      document.getElementById('toggle-img-bw').addEventListener('change', (e) => {
+        const frame = state.selectedObject;
+        if (!frame || !frame.linkedImage) return;
+        applyImageGrayscaleFilter(frame.linkedImage, e.target.checked);
+        if (state.ghostPreviewImg) {
+          applyImageGrayscaleFilter(state.ghostPreviewImg, e.target.checked);
+        }
+        state.canvas.requestRenderAll();
+        pushHistory();
       });
 
       document.getElementById('slider-img-zoom').addEventListener('input', (e) => {
@@ -2938,7 +3003,7 @@
       document.getElementById('btn-img-reset-fit').addEventListener('click', async () => {
         const frame = state.selectedObject;
         if (!frame || !frame.photoDataUrl) return;
-        await placePhotoIntoFrame(frame, frame.photoDataUrl);
+        await placePhotoIntoFrame(frame, frame.photoDataUrl, true);
         if (state.innerPanMode) showGhostPreview(frame);
         pushHistory();
       });
@@ -3114,12 +3179,10 @@
         state.canvas.requestRenderAll();
       });
 
-      // Text Effect Presets
       document.querySelectorAll('.btn-text-preset').forEach(btn => {
         btn.addEventListener('click', () => applyTextPreset(btn.dataset.preset));
       });
 
-      // Text Shadow Events
       document.getElementById('toggle-text-shadow').addEventListener('change', () => {
         applyTextShadowFromUI();
         pushHistory();
@@ -3130,7 +3193,6 @@
         el.addEventListener('change', pushHistory);
       });
 
-      // Text Stroke / Outline Events
       const updateTextStroke = () => {
         const obj = state.selectedObject;
         if (!obj || obj.customType !== 'text') return;
@@ -3149,7 +3211,6 @@
       document.getElementById('input-text-stroke-color').addEventListener('input', updateTextStroke);
       document.getElementById('input-text-stroke-color').addEventListener('change', pushHistory);
 
-      // Text Background Highlight Events
       const updateTextBg = () => {
         const obj = state.selectedObject;
         if (!obj || obj.customType !== 'text') return;
@@ -3170,7 +3231,7 @@
       });
       document.getElementById('input-text-bg-color').addEventListener('change', pushHistory);
 
-      // Chuyển đổi Layer thường thành Khung Ảnh + CẬP NHẬT NGAY SỐ KHUNG LAYOUT
+      // Chuyển đổi Layer thường thành Khung Ảnh
       document.getElementById('btn-convert-to-frame').addEventListener('click', async () => {
         const obj = state.selectedObject;
         if (!obj || obj.customType === 'frame') return;
@@ -3192,7 +3253,6 @@
         state.selectedObject = frame;
         state.canvas.requestRenderAll();
 
-        // Cập nhật ngay số khung vào template, thư viện bên trái, header & IndexedDB
         const newCount = await syncActiveTemplateFramesMetadata();
         renderLayersPanel();
         updateInspectorUI();
