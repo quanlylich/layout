@@ -1812,6 +1812,7 @@
           base.stroke = o.stroke || null;
           base.strokeWidth = o.strokeWidth || 0;
           base.textBackgroundColor = o.textBackgroundColor || '';
+          base.blendMode = o.globalCompositeOperation || 'source-over';
           base.shadow = o.shadow ? {
             color: o.shadow.color,
             blur: o.shadow.blur,
@@ -2801,6 +2802,7 @@
             base.stroke = o.stroke || null;
             base.strokeWidth = o.strokeWidth || 0;
             base.textBackgroundColor = o.textBackgroundColor || '';
+            base.blendMode = o.globalCompositeOperation || 'source-over';
             base.shadow = o.shadow ? {
               color: o.shadow.color, blur: o.shadow.blur,
               offsetX: o.shadow.offsetX, offsetY: o.shadow.offsetY
@@ -2863,6 +2865,7 @@
             stroke: item.stroke, strokeWidth: item.strokeWidth,
             textBackgroundColor: item.textBackgroundColor,
             shadow: item.shadow,
+            blendMode: item.blendMode || 'source-over',
             dataUrl: item.dataUrl,
             opacity: item.opacity, visible: item.visible, locked: item.isLocked
           });
