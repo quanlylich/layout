@@ -1222,6 +1222,47 @@
       return [tpl1, tpl2];
     }
 
+    function extractSmartObjectGeometry(layer) {
+      // ag-psd exposes Smart Objects via layer.placedLayer with optional 8-point transform quad [x0,y0, x1,y1, x2,y2, x3,y3]
+      const placed = layer.placedLayer;
+      if (placed && Array.isArray(placed.transform) && placed.transform.length >= 8) {
+        const t = placed.transform;
+        const x0 = t[0], y0 = t[1]; // top-left
+        const x1 = t[2], y1 = t[3]; // top-right
+        const x3 = t[6], y3 = t[7]; // bottom-left
+        const w = Math.hypot(x1 - x0, y1 - y0);
+        const h = Math.hypot(x3 - x0, y3 - y0);
+        const angleRad = Math.atan2(y1 - y0, x1 - x0);
+        const angleDeg = Math.round((angleRad * 180 / Math.PI) * 100) / 100;
+        if (w > 10 && h > 10) {
+          return {
+            left: Math.round(x0),
+            top: Math.round(y0),
+            width: Math.round(w),
+            height: Math.round(h),
+            angle: Math.abs(angleDeg) < 0.05 ? 0 : angleDeg
+          };
+        }
+      }
+
+      const left = layer.left || 0;
+      const top = layer.top || 0;
+      const w = layer.right !== undefined
+        ? (layer.right - left)
+        : (layer.canvas ? layer.canvas.width : (placed && placed.width ? placed.width : 100));
+      const h = layer.bottom !== undefined
+        ? (layer.bottom - top)
+        : (layer.canvas ? layer.canvas.height : (placed && placed.height ? placed.height : 100));
+
+      return {
+        left,
+        top,
+        width: Math.max(1, Math.round(w)),
+        height: Math.max(1, Math.round(h)),
+        angle: 0
+      };
+    }
+
     async function parsePsdFile(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1237,13 +1278,22 @@
             const width = psd.width || 1200;
             const height = psd.height || 1600;
             const parsedLayers = [];
-            const frameKeywords = ['photo', 'image', 'img', 'frame', 'khung', 'anh', 'ảnh', 'placeholder', 'mask', 'pic'];
+            const frameKeywords = ['photo', 'image', 'img', 'frame', 'khung', 'anh', 'ảnh', 'placeholder', 'mask', 'pic', 'smart', 'mockup'];
 
             function traverseLayers(children) {
               if (!children || !Array.isArray(children)) return;
-              for (const layer of children) {
+
+              for (let idx = 0; idx < children.length; idx++) {
+                const layer = children[idx];
+
+                // Đệ quy nếu là Group/Folder
                 if (layer.children && layer.children.length > 0) {
                   traverseLayers(layer.children);
+                  continue;
+                }
+
+                // Nếu layer hiện tại là layer con bị clip (clipping === true) và đã được gộp vào layer khung gốc ngay bên dưới thì bỏ qua
+                if (layer.clipping && layer._consumedAsClippedChild) {
                   continue;
                 }
 
@@ -1256,6 +1306,7 @@
                 const opacity = layer.opacity !== undefined ? layer.opacity : 1;
                 const visible = layer.hidden !== true;
 
+                // 1. Text Layer
                 if (layer.text && layer.text.text) {
                   const style = layer.text.style || {};
                   const fillCol = style.fillColor
@@ -1274,24 +1325,105 @@
                   continue;
                 }
 
-                const isFrameByKeyword = frameKeywords.some(kw => lowerName.includes(kw));
-                if ((isFrameByKeyword || layer.clipping) && w > 20 && h > 20) {
+                // 2. Smart Object (layer.placedLayer) -> Giữ đúng tọa độ, kích thước, góc xoay & thứ tự xếp lớp như file PSD
+                if (layer.placedLayer) {
+                  const geom = extractSmartObjectGeometry(layer);
+                  // Bỏ qua Smart Object kích thước bằng toàn bộ nền (background full-canvas) nếu không có từ khóa khung
+                  const isFullCanvasBg = (
+                    geom.left <= 2 &&
+                    geom.top <= 2 &&
+                    Math.abs(geom.width - width) <= 4 &&
+                    Math.abs(geom.height - height) <= 4 &&
+                    !frameKeywords.some(kw => lowerName.includes(kw))
+                  );
+
+                  if (!isFullCanvasBg && geom.width > 15 && geom.height > 15) {
+                    // Đánh dấu các layer clipping liền kề phía trên Smart Object này để không tạo khung trùng
+                    let nextIdx = idx + 1;
+                    while (nextIdx < children.length && children[nextIdx].clipping) {
+                      children[nextIdx]._consumedAsClippedChild = true;
+                      nextIdx++;
+                    }
+
+                    parsedLayers.push({
+                      id: 'psd-so-' + Math.random().toString(36).slice(2, 9),
+                      name,
+                      type: 'frame',
+                      isSmartObject: true,
+                      left: geom.left,
+                      top: geom.top,
+                      width: geom.width,
+                      height: geom.height,
+                      angle: geom.angle || 0,
+                      fill: '#27272a',
+                      opacity,
+                      visible,
+                      locked: false
+                    });
+                    continue;
+                  }
+                }
+
+                // 3. Clipping Mask Base Layer (layer gốc bên dưới có layer liền kề phía trên đặt clipping: true)
+                const nextSibling = children[idx + 1];
+                if (nextSibling && nextSibling.clipping && w > 15 && h > 15) {
+                  let scan = idx + 1;
+                  while (scan < children.length && children[scan].clipping) {
+                    children[scan]._consumedAsClippedChild = true;
+                    scan++;
+                  }
                   parsedLayers.push({
-                    id: 'psd-frame-' + Math.random().toString(36).slice(2, 9),
-                    name, type: 'frame',
-                    left, top, width: w, height: h,
-                    fill: '#27272a', opacity, visible, locked: false
+                    id: 'psd-clip-' + Math.random().toString(36).slice(2, 9),
+                    name,
+                    type: 'frame',
+                    left,
+                    top,
+                    width: w,
+                    height: h,
+                    angle: 0,
+                    fill: '#27272a',
+                    opacity,
+                    visible,
+                    locked: false
                   });
                   continue;
                 }
 
+                // 4. Khung nhận diện theo từ khóa tên layer hoặc layer clipping đơn lẻ
+                const isFrameByKeyword = frameKeywords.some(kw => lowerName.includes(kw));
+                if ((isFrameByKeyword || layer.clipping) && w > 20 && h > 20) {
+                  parsedLayers.push({
+                    id: 'psd-frame-' + Math.random().toString(36).slice(2, 9),
+                    name,
+                    type: 'frame',
+                    left,
+                    top,
+                    width: w,
+                    height: h,
+                    angle: 0,
+                    fill: '#27272a',
+                    opacity,
+                    visible,
+                    locked: false
+                  });
+                  continue;
+                }
+
+                // 5. Layer hình ảnh / họa tiết trang trí / khung viền đè lên trên (Raster PNG)
                 if (layer.canvas && w > 0 && h > 0) {
                   const dataUrl = layer.canvas.toDataURL('image/png');
                   parsedLayers.push({
                     id: 'psd-img-' + Math.random().toString(36).slice(2, 9),
-                    name, type: 'raster',
-                    dataUrl, left, top, width: w, height: h,
-                    opacity, visible, locked: false
+                    name,
+                    type: 'raster',
+                    dataUrl,
+                    left,
+                    top,
+                    width: w,
+                    height: h,
+                    opacity,
+                    visible,
+                    locked: false
                   });
                 }
               }
@@ -1365,6 +1497,7 @@
         } else if (o.customType === 'frame') {
           base.width = o.getScaledWidth();
           base.height = o.getScaledHeight();
+          base.angle = o.angle || 0;
           base.fill = '#27272a';
         } else if (o.customType === 'text') {
           base.text = o.text;
@@ -1436,7 +1569,8 @@
 
         if (!origLayer) return;
 
-        // Đặt khung về vị trí, kích thước và góc xoay ban đầu
+        // Đặt khung về vị trí, kích thước và góc xoay ban đầu của PSD/Smart Object
+        const origAngle = origLayer.angle || 0;
         frame.set({
           left: origLayer.left,
           top: origLayer.top,
@@ -1444,7 +1578,7 @@
           height: origLayer.height,
           scaleX: 1,
           scaleY: 1,
-          angle: 0
+          angle: origAngle
         });
         frame.setCoords();
 
@@ -1455,7 +1589,7 @@
             top: frame.top,
             width: frame.width,
             height: frame.height,
-            angle: 0
+            angle: origAngle
           });
           frame.linkedImage.clipPath.setCoords();
           frame.linkedImage.dirty = true;
@@ -1810,6 +1944,7 @@
       const frame = new fabric.Rect({
         left: layer.left, top: layer.top,
         width: layer.width, height: layer.height,
+        angle: layer.angle || 0,
         fill: layer.fill || '#27272a',
         stroke: '#6366f1',
         strokeWidth: 2,
@@ -4140,6 +4275,7 @@
           left: obj.left, top: obj.top,
           width: obj.getScaledWidth(),
           height: obj.getScaledHeight(),
+          angle: obj.angle || 0,
           opacity: obj.opacity, visible: obj.visible, locked: false
         });
         state.canvas.remove(obj);
