@@ -115,6 +115,11 @@
 
     .layer-row-drag-over-top { border-top: 2px solid #818cf8 !important; }
     .layer-row-drag-over-bottom { border-bottom: 2px solid #818cf8 !important; }
+    .photo-bin-card {
+      content-visibility: auto;
+      contain-intrinsic-size: 88px 88px;
+      contain: layout style paint;
+    }
     .sidebar-collapsed { display: none !important; }
 
     @media (max-width: 1024px) {
@@ -1122,6 +1127,7 @@
       visibleTemplateLimit: 18,
       searchQuery: '',
       photoBin: [],
+      visiblePhotoLimit: 36,
       canvas: null,
       nativeWidth: 1200,
       nativeHeight: 1600,
@@ -1784,9 +1790,14 @@
 
       const upperCanvas = state.canvas.upperCanvasEl;
       upperCanvas.addEventListener('dragover', (e) => e.preventDefault());
-      upperCanvas.addEventListener('drop', (e) => {
+      upperCanvas.addEventListener('drop', async (e) => {
         e.preventDefault();
-        const photoDataUrl = e.dataTransfer.getData('text/photo-url');
+        const photoId = e.dataTransfer.getData('text/photo-id');
+        let photoDataUrl = e.dataTransfer.getData('text/photo-url');
+        if (photoId) {
+          const ph = state.photoBin.find(p => p.id === photoId);
+          if (ph) photoDataUrl = await getPhotoFullDataUrl(ph);
+        }
         if (!photoDataUrl) return;
 
         const pointer = state.canvas.getPointer(e);
@@ -1794,7 +1805,8 @@
         for (let i = objects.length - 1; i >= 0; i--) {
           const obj = objects[i];
           if (obj.customType === 'frame' && obj.visible && obj.containsPoint(pointer)) {
-            placePhotoIntoFrame(obj, photoDataUrl, true);
+            await placePhotoIntoFrame(obj, photoDataUrl, true);
+            renderPhotoBin();
             pushHistory();
             break;
           }
@@ -1882,6 +1894,7 @@
       document.getElementById('current-doc-size').textContent = `${template.width} × ${template.height} px`;
       document.getElementById('current-doc-frames').textContent = `${frameCount} khung`;
 
+      clearCanvasSelection();
       state.canvas.clear();
       state.canvas.setBackgroundColor('#18181b', () => {});
 
@@ -2112,7 +2125,7 @@
       });
     }
 
-    function placePhotoIntoFrame(frame, photoDataUrl, preserveGrayscale = false) {
+    function placePhotoIntoFrame(frame, photoDataUrl, preserveGrayscale = false, shouldSelect = false) {
       const prevGrayscale = preserveGrayscale && frame.linkedImage ? !!frame.linkedImage.isGrayscale : false;
       return new Promise((resolve) => {
         fabric.Image.fromURL(photoDataUrl, async (img) => {
@@ -2157,7 +2170,9 @@
 
           const frameIndex = state.canvas.getObjects().indexOf(frame);
           state.canvas.insertAt(img, frameIndex + 1, false);
-          state.canvas.setActiveObject(frame);
+          if (shouldSelect) {
+            state.canvas.setActiveObject(frame);
+          }
           state.canvas.requestRenderAll();
 
           updateInspectorUI();
@@ -2411,9 +2426,11 @@
       }
 
       for (let i = 0; i < targetFrames.length; i++) {
-        await placePhotoIntoFrame(targetFrames[i], pool[i].dataUrl, true);
+        const fullUrl = await getPhotoFullDataUrl(pool[i]);
+        await placePhotoIntoFrame(targetFrames[i], fullUrl, true, false);
       }
 
+      clearCanvasSelection();
       renderPhotoBin();
       pushHistory();
       const modeMsg = emptyFrames.length > 0 && emptyFrames.length < frames.length
@@ -2536,6 +2553,8 @@
         }
       }
 
+      state.canvas.discardActiveObject();
+      state.selectedObject = null;
       state.canvas.requestRenderAll();
       state.isHistoryRestoring = false;
       await syncActiveTemplateFramesMetadata();
@@ -2851,6 +2870,75 @@
       lucide.createIcons();
     }
 
+    function createFastThumbnailFromFile(file, maxSize = 240) {
+      return new Promise((resolve) => {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => {
+          try {
+            const ratio = Math.min(maxSize / img.naturalWidth, maxSize / img.naturalHeight, 1);
+            const w = Math.max(1, Math.round(img.naturalWidth * ratio));
+            const h = Math.max(1, Math.round(img.naturalHeight * ratio));
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const thumbUrl = c.toDataURL('image/jpeg', 0.72);
+            resolve({ objectUrl, thumbUrl });
+          } catch {
+            resolve({ objectUrl, thumbUrl: objectUrl });
+          }
+        };
+        img.onerror = () => resolve({ objectUrl, thumbUrl: objectUrl });
+        img.src = objectUrl;
+      });
+    }
+
+    function getPhotoFullDataUrl(photo) {
+      if (!photo) return Promise.resolve('');
+      if (photo.dataUrl) return Promise.resolve(photo.dataUrl);
+      if (photo.file) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            photo.dataUrl = ev.target.result;
+            resolve(photo.dataUrl);
+          };
+          reader.onerror = () => resolve(photo.objectUrl || photo.thumbUrl || '');
+          reader.readAsDataURL(photo.file);
+        });
+      }
+      return Promise.resolve(photo.objectUrl || photo.thumbUrl || '');
+    }
+
+    function getUsedPhotoUrlsSet() {
+      const used = new Set();
+      if (state.canvas) {
+        state.canvas.getObjects().forEach(o => {
+          if (o.customType === 'frame' && o.photoDataUrl) used.add(o.photoDataUrl);
+        });
+      }
+      (state.pages || []).forEach((p, idx) => {
+        if (idx !== state.activePageIndex && Array.isArray(p.snapshot)) {
+          p.snapshot.forEach(o => {
+            if (o.customType === 'frame' && o.photoDataUrl) used.add(o.photoDataUrl);
+          });
+        }
+      });
+      return used;
+    }
+
+    let _photoBinRenderRaf = null;
+    function scheduleRenderPhotoBin() {
+      if (_photoBinRenderRaf) return;
+      _photoBinRenderRaf = requestAnimationFrame(() => {
+        _photoBinRenderRaf = null;
+        renderPhotoBin();
+      });
+    }
+
     function renderPhotoBin() {
       const grid = document.getElementById('photo-bin-grid');
       document.getElementById('photo-count-badge').textContent = String(state.photoBin.length);
@@ -2861,50 +2949,88 @@
         return;
       }
 
-      state.photoBin.forEach(photo => {
+      const usedSet = getUsedPhotoUrlsSet();
+      const visiblePhotos = state.photoBin.slice(0, state.visiblePhotoLimit);
+      const frag = document.createDocumentFragment();
+
+      visiblePhotos.forEach(photo => {
         const item = document.createElement('div');
         item.draggable = true;
-        item.className = 'group relative aspect-square rounded-lg overflow-hidden bg-studio-850 border border-studio-800 hover:border-emerald-500 cursor-grab active:cursor-grabbing';
-        const isUsed = isPhotoUsedInWorkspace(photo.dataUrl);
+        item.className = 'photo-bin-card group relative aspect-square rounded-lg overflow-hidden bg-studio-850 border border-studio-800 hover:border-emerald-500 cursor-grab active:cursor-grabbing';
+        const isUsed = (photo.dataUrl && usedSet.has(photo.dataUrl)) || (photo.objectUrl && usedSet.has(photo.objectUrl));
+        const previewSrc = photo.thumbUrl || photo.objectUrl || photo.dataUrl;
         item.innerHTML = `
-          <img src="${photo.dataUrl}" loading="lazy" decoding="async" class="w-full h-full object-cover" />
+          <img src="${previewSrc}" loading="lazy" decoding="async" class="w-full h-full object-cover" />
           ${isUsed ? '<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-emerald-600/90 text-[9px] font-semibold text-white shadow">Đã dùng</span>' : ''}
-          <button class="btn-rm-photo opacity-0 group-hover:opacity-100 absolute top-1 right-1 p-1 rounded bg-black/75 text-zinc-200 hover:text-rose-400 transition">
-            <i data-lucide="x" class="w-3 h-3"></i>
-          </button>
+          <button title="Xóa ảnh" class="btn-rm-photo opacity-0 group-hover:opacity-100 absolute top-1 right-1 w-5 h-5 rounded bg-black/75 text-zinc-200 hover:text-rose-400 flex items-center justify-center text-xs leading-none transition">×</button>
         `;
 
         item.addEventListener('dragstart', (e) => {
-          e.dataTransfer.setData('text/photo-url', photo.dataUrl);
+          e.dataTransfer.setData('text/photo-id', photo.id);
+          e.dataTransfer.setData('text/photo-url', photo.dataUrl || photo.objectUrl || previewSrc);
         });
 
         item.addEventListener('click', async (e) => {
           if (e.target.closest('.btn-rm-photo')) return;
+          const fullUrl = await getPhotoFullDataUrl(photo);
           const active = state.canvas.getActiveObject();
           if (active && active.customType === 'frame') {
-            await placePhotoIntoFrame(active, photo.dataUrl, true);
+            await placePhotoIntoFrame(active, fullUrl, true);
+            renderPhotoBin();
             pushHistory();
           } else {
             const emptyFrame = state.canvas.getObjects().find(o => o.customType === 'frame' && !o.linkedImage && o.visible);
             if (emptyFrame) {
-              await placePhotoIntoFrame(emptyFrame, photo.dataUrl, true);
+              await placePhotoIntoFrame(emptyFrame, fullUrl, true, false);
+              clearCanvasSelection();
+              renderPhotoBin();
               pushHistory();
             } else {
-              showToast('Hãy chọn một khung ảnh trên Canvas hoặc nhấn Auto-Fill.', 'info');
+              showToast('Hãy chọn một khung ảnh trên Canvas hoặc nhấn Tự động ghép.', 'info');
             }
           }
         });
 
         item.querySelector('.btn-rm-photo').addEventListener('click', (e) => {
           e.stopPropagation();
+          if (photo.objectUrl) URL.revokeObjectURL(photo.objectUrl);
           state.photoBin = state.photoBin.filter(p => p.id !== photo.id);
           renderPhotoBin();
         });
 
-        grid.appendChild(item);
+        frag.appendChild(item);
       });
 
-      lucide.createIcons();
+      if (state.photoBin.length > state.visiblePhotoLimit) {
+        const moreWrap = document.createElement('div');
+        moreWrap.className = 'col-span-3 pt-1 pb-2 text-center';
+        moreWrap.innerHTML = `<button class="w-full py-1.5 px-3 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[11px] font-medium text-indigo-300 transition">Tải thêm ảnh (${state.photoBin.length - state.visiblePhotoLimit} ảnh còn lại)</button>`;
+        moreWrap.querySelector('button').addEventListener('click', () => {
+          state.visiblePhotoLimit += 36;
+          renderPhotoBin();
+        });
+        frag.appendChild(moreWrap);
+      }
+
+      grid.appendChild(frag);
+    }
+
+    function initPhotoBinAutoLoadScroll() {
+      const grid = document.getElementById('photo-bin-grid');
+      if (!grid) return;
+      let ticking = false;
+      grid.addEventListener('scroll', () => {
+        if (ticking || state.visiblePhotoLimit >= state.photoBin.length) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          const dist = grid.scrollHeight - (grid.scrollTop + grid.clientHeight);
+          if (dist <= 90) {
+            state.visiblePhotoLimit = Math.min(state.photoBin.length, state.visiblePhotoLimit + 36);
+            renderPhotoBin();
+          }
+          ticking = false;
+        });
+      }, { passive: true });
     }
 
     function handleSelectionChange(opt) {
@@ -4176,8 +4302,10 @@
       document.getElementById('current-doc-name').textContent = target.templateName || target.name;
       document.getElementById('current-doc-size').textContent = `${state.nativeWidth} × ${state.nativeHeight} px`;
 
+      clearCanvasSelection();
       fitCanvasToWorkspace();
       await restoreCanvasState(target.snapshot || []);
+      clearCanvasSelection();
       state.history = [target.snapshot || []];
       state.historyIndex = 0;
       updateHistoryButtons();
@@ -4889,20 +5017,32 @@
         const files = Array.from(e.target.files || []);
         if (files.length === 0) return;
 
-        for (const file of files) {
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            state.photoBin.push({
-              id: 'ph-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-              name: file.name,
-              dataUrl: ev.target.result
-            });
-            renderPhotoBin();
-          };
-          reader.readAsDataURL(file);
+        setLoading(true, `Đang tạo ảnh thu nhỏ cho ${files.length} ảnh...`);
+        const BATCH_SIZE = 6;
+        try {
+          for (let i = 0; i < files.length; i += BATCH_SIZE) {
+            const batch = files.slice(i, i + BATCH_SIZE);
+            const processed = await Promise.all(batch.map(async (file) => {
+              const { objectUrl, thumbUrl } = await createFastThumbnailFromFile(file, 240);
+              return {
+                id: 'ph-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                name: file.name,
+                file,
+                objectUrl,
+                thumbUrl,
+                dataUrl: null
+              };
+            }));
+            state.photoBin.push(...processed);
+            scheduleRenderPhotoBin();
+            await new Promise(r => setTimeout(r, 0));
+          }
+          renderPhotoBin();
+          showToast(`Đã thêm ${files.length} ảnh vào kho (tối ưu RAM)!`, 'success');
+        } finally {
+          setLoading(false);
+          photosInput.value = '';
         }
-        showToast(`Đã thêm ${files.length} ảnh vào kho.`, 'success');
-        photosInput.value = '';
       });
 
       // Reset toàn bộ layout hiện tại về mặc định ban đầu
@@ -4921,7 +5061,9 @@
       });
 
       document.getElementById('btn-clear-bin').addEventListener('click', () => {
+        state.photoBin.forEach(p => { if (p.objectUrl) URL.revokeObjectURL(p.objectUrl); });
         state.photoBin = [];
+        state.visiblePhotoLimit = 36;
         renderPhotoBin();
       });
 
@@ -5592,6 +5734,7 @@
       renderTemplatesList();
       renderPhotoBin();
       initTemplatesAutoLoadScroll();
+      initPhotoBinAutoLoadScroll();
 
       const savedProjects = [];
       await projectStore.iterate((val) => {
