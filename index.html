@@ -116,9 +116,9 @@
     .layer-row-drag-over-top { border-top: 2px solid #818cf8 !important; }
     .layer-row-drag-over-bottom { border-bottom: 2px solid #818cf8 !important; }
     .photo-bin-card {
-      content-visibility: auto;
-      contain-intrinsic-size: 88px 88px;
-      contain: layout style paint;
+      height: 86px;
+      min-height: 86px;
+      width: 100%;
     }
     .sidebar-collapsed { display: none !important; }
 
@@ -169,8 +169,11 @@
       <span id="current-doc-frames" class="hidden">3 khung</span>
     </div>
 
-    <!-- Center: Undo/Redo, Add Text, Auto-Fill, Reset -->
+    <!-- Center: Fullscreen, Undo/Redo, Add Text, Auto-Fill, Reset -->
     <div class="hidden md:flex items-center gap-1 shrink-0">
+      <button id="btn-toggle-fullscreen" title="Toàn màn hình" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-studio-800 transition">
+        <i data-lucide="expand" class="w-4 h-4"></i>
+      </button>
       <button id="btn-undo" title="Hoàn tác (Ctrl+Z)" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-studio-800 disabled:opacity-30 transition">
         <i data-lucide="undo-2" class="w-4 h-4"></i>
       </button>
@@ -360,7 +363,7 @@
           </div>
         </div>
 
-        <div id="photo-bin-grid" class="flex-1 overflow-y-auto p-2.5 grid grid-cols-3 gap-2 content-start"></div>
+        <div id="photo-bin-grid" class="flex-1 overflow-y-auto p-2.5 grid grid-cols-3 auto-rows-max gap-2 content-start"></div>
       </div>
     </aside>
 
@@ -426,6 +429,22 @@
               <span class="absolute top-1 left-1.5 text-[9px] font-mono text-cyan-300 bg-black/60 px-1 rounded">SAFE AREA 5%</span>
             </div>
             <canvas id="studio-canvas"></canvas>
+          </div>
+
+          <!-- Bottom-Center Floating Zoom & Fit Controls -->
+          <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 bg-studio-900/95 backdrop-blur-md border border-studio-700/80 px-2 py-1 rounded-full shadow-xl flex items-center gap-1">
+            <button id="btn-zoom-out" title="Thu nhỏ" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-300 hover:text-white transition">
+              <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="zoom-level-text" title="Đặt về 100%" class="text-xs font-mono text-zinc-200 min-w-[44px] text-center hover:text-indigo-300 transition">100%</button>
+            <button id="btn-zoom-in" title="Phóng to" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-300 hover:text-white transition">
+              <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+            </button>
+            <div class="w-[1px] h-4 bg-studio-700 mx-0.5"></div>
+            <button id="btn-zoom-fit" title="Vừa khung (Phím 0)" class="flex items-center gap-1 px-2 py-1 rounded-full hover:bg-studio-700 text-[11px] font-medium text-zinc-200 hover:text-white transition">
+              <i data-lucide="maximize-2" class="w-3 h-3"></i>
+              <span>Vừa khung</span>
+            </button>
           </div>
         </section>
       </div>
@@ -732,43 +751,29 @@
     </aside>
   </div>
 
-  <!-- BOTTOM BAR: QUẢN LÝ TRANG (DỒN ĐIỀU KHIỂN SANG TRÁI) + DẢI TRANG ALBUM RỘNG RÃI -->
-  <footer id="album-page-manager" class="h-[100px] bg-studio-900 border-t border-studio-800 flex items-center shrink-0 z-20">
-    <!-- Left Unified Control Dock: Quản lý trang + Thu phóng + Thêm/Nhân bản/Xuất toàn bộ -->
-    <div class="w-[348px] max-w-[46vw] h-full px-3 py-2 border-r border-studio-800 flex flex-col justify-between gap-1.5 shrink-0 bg-studio-950/35">
-      <!-- Row 1: Title + Zoom Controls + Fullscreen -->
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <span class="text-xs font-semibold text-white truncate">Trang (<span id="album-page-count">1</span>)</span>
-          <span id="album-selected-pages-badge" class="hidden text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 font-mono shrink-0">0</span>
-        </div>
-
-        <div class="flex items-center gap-1 shrink-0">
-          <div class="flex items-center gap-0.5 bg-studio-850 border border-studio-700/80 rounded-lg px-1 py-0.5">
-            <button id="btn-zoom-out" title="Thu nhỏ" class="p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-white transition"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></button>
-            <button id="zoom-level-text" title="Đặt về 100%" class="text-[11px] font-mono text-zinc-200 min-w-[38px] text-center hover:text-indigo-300 transition">100%</button>
-            <button id="btn-zoom-in" title="Phóng to" class="p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-white transition"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
-            <button id="btn-zoom-fit" title="Vừa khung (Phím 0)" class="p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-white transition"><i data-lucide="maximize-2" class="w-3 h-3"></i></button>
-          </div>
-          <button id="btn-toggle-fullscreen" title="Toàn màn hình" class="p-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700/80 text-zinc-300 hover:text-white transition hidden sm:flex">
-            <i data-lucide="expand" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
+  <!-- BOTTOM BAR: QUẢN LÝ TRANG + DẢI TRANG ALBUM -->
+  <footer id="album-page-manager" class="h-[98px] bg-studio-900 border-t border-studio-800 flex items-center shrink-0 z-20">
+    <!-- Left Control Dock: Quản lý trang + Thêm/Nhân bản/Xuất toàn bộ -->
+    <div class="w-[296px] max-w-[44vw] h-full px-3 py-2.5 border-r border-studio-800 flex flex-col justify-between gap-1.5 shrink-0 bg-studio-950/35">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-white flex items-center gap-1.5">
+          <i data-lucide="book-open" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span>Quản lý trang (<span id="album-page-count">1</span>)</span>
+        </span>
       </div>
 
-      <!-- Row 2: Thêm trang + Nhân bản + Xuất toàn bộ -->
       <div class="grid grid-cols-3 gap-1.5">
         <button id="btn-page-add" title="Tạo trang mới" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[11px] font-medium text-zinc-200 transition">
           <i data-lucide="plus" class="w-3 h-3 text-indigo-400 shrink-0"></i>
-          <span class="truncate">Thêm trang</span>
+          <span class="truncate">Thêm</span>
         </button>
         <button id="btn-page-duplicate" title="Nhân bản trang hiện tại" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[11px] font-medium text-zinc-300 transition">
           <i data-lucide="copy" class="w-3 h-3 shrink-0"></i>
           <span class="truncate">Nhân bản</span>
         </button>
-        <button id="btn-page-export-album" title="Xuất toàn bộ hoặc các trang đã chọn" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white text-[11px] font-semibold shadow-md shadow-indigo-600/25 transition">
+        <button id="btn-page-export-album" title="Xuất toàn bộ Album" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white text-[11px] font-semibold shadow-md shadow-indigo-600/25 transition">
           <i data-lucide="download" class="w-3 h-3 shrink-0"></i>
-          <span class="truncate">Xuất toàn bộ</span>
+          <span class="truncate">Xuất tất cả</span>
         </button>
       </div>
     </div>
@@ -805,7 +810,6 @@
           <label class="block text-xs text-zinc-400 mb-1.5">Phạm vi xuất (Album / Trang)</label>
           <select id="export-scope-select" class="w-full bg-studio-850 border border-studio-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
             <option value="current">Trang hiện tại</option>
-            <option value="selected">Các trang đã chọn trong Album</option>
             <option value="all">Toàn bộ Album (Tất cả trang)</option>
           </select>
         </div>
@@ -832,8 +836,8 @@
           <div>
             <label class="block text-xs text-zinc-400 mb-1">Chuẩn độ phân giải</label>
             <select id="export-dpi-select" class="w-full bg-studio-850 border border-studio-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+              <option value="72" selected>72 DPI (Mặc định)</option>
               <option value="300">300 DPI (In ấn chuẩn)</option>
-              <option value="72">72 DPI (Web / Xem nhanh)</option>
             </select>
           </div>
           <div class="flex items-end pb-1">
@@ -3091,7 +3095,7 @@
       visiblePhotos.forEach(photo => {
         const item = document.createElement('div');
         item.draggable = true;
-        item.className = 'photo-bin-card group relative aspect-square rounded-lg overflow-hidden bg-studio-950 border border-studio-800 hover:border-emerald-500 cursor-grab active:cursor-grabbing flex items-center justify-center p-0.5';
+        item.className = 'photo-bin-card group relative rounded-lg overflow-hidden bg-studio-950 border border-studio-800 hover:border-emerald-500 cursor-grab active:cursor-grabbing flex items-center justify-center p-1';
         const isUsed = (photo.dataUrl && usedSet.has(photo.dataUrl)) || (photo.objectUrl && usedSet.has(photo.objectUrl));
         const previewSrc = photo.thumbUrl || photo.objectUrl || photo.dataUrl;
         item.innerHTML = `
@@ -4325,6 +4329,14 @@
         return;
       }
       const removed = state.pages[index];
+      const confirmed = await showStudioConfirm({
+        title: 'Xác nhận xóa trang',
+        message: `Bạn có chắc chắn muốn xóa "${removed.name}" khỏi Album? Thao tác này không thể hoàn tác.`,
+        confirmText: 'Xóa trang',
+        variant: 'danger'
+      });
+      if (!confirmed) return;
+
       state.selectedPageIds.delete(removed.id);
       state.pages.splice(index, 1);
 
@@ -4338,14 +4350,9 @@
     function renderAlbumPagesStrip() {
       const strip = document.getElementById('album-pages-strip');
       const countEl = document.getElementById('album-page-count');
-      const selBadge = document.getElementById('album-selected-pages-badge');
       if (!strip) return;
 
       if (countEl) countEl.textContent = String(state.pages.length);
-      if (selBadge) {
-        selBadge.textContent = `${state.selectedPageIds.size} chọn`;
-        selBadge.classList.toggle('hidden', state.selectedPageIds.size === 0);
-      }
 
       strip.innerHTML = '';
       let draggedPageIdx = null;
@@ -4353,25 +4360,21 @@
       state.pages.forEach((page, idx) => {
         const isFirstPage = idx === 0;
         const isActive = idx === state.activePageIndex;
-        const isSelected = state.selectedPageIds.has(page.id);
         const card = document.createElement('div');
         card.draggable = !isFirstPage;
-        card.className = `group relative flex items-center gap-2 p-1.5 rounded-xl border shrink-0 w-[164px] h-[86px] transition cursor-pointer ${
+        card.className = `group relative flex items-center gap-2 p-1.5 rounded-xl border shrink-0 w-[160px] h-[82px] transition cursor-pointer ${
           isActive
             ? 'bg-indigo-600/15 border-indigo-500 ring-1 ring-indigo-500/40'
-            : isSelected
-              ? 'bg-violet-600/15 border-violet-500'
-              : 'bg-studio-850 border-studio-700 hover:border-studio-600'
+            : 'bg-studio-850 border-studio-700 hover:border-studio-600'
         }`;
 
         card.innerHTML = `
-          <div class="relative w-12 h-[72px] rounded-lg bg-studio-950 overflow-hidden shrink-0 border border-studio-800 flex items-center justify-center">
+          <div class="relative w-12 h-[68px] rounded-lg bg-studio-950 overflow-hidden shrink-0 border border-studio-800 flex items-center justify-center">
             ${page.thumbnail ? `<img data-page-thumb="${page.id}" src="${page.thumbnail}" alt="${page.name}" class="w-full h-full object-contain" />` : `<img data-page-thumb="${page.id}" src="" alt="${page.name}" class="hidden w-full h-full object-contain" /><i data-lucide="file-image" class="w-4 h-4 text-zinc-600"></i>`}
-            <input type="checkbox" ${isSelected ? 'checked' : ''} title="Chọn trang để xuất hàng loạt" class="chk-page-sel ${isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} absolute top-1 left-1 accent-indigo-500 w-3.5 h-3.5 rounded cursor-pointer transition" />
           </div>
           <div class="flex-1 min-w-0 flex flex-col justify-between h-full py-0.5">
             <div>
-              <div class="page-name-label text-[11px] font-semibold text-white hover:text-indigo-300 truncate cursor-text" title="Bấm để đổi tên trang">${page.name}</div>
+              <div class="text-[11px] font-semibold text-white truncate">${page.name}</div>
               <div class="text-[9px] text-zinc-400 truncate mt-0.5">${page.width}×${page.height}</div>
             </div>
             <div class="flex items-center justify-between">
@@ -4414,38 +4417,6 @@
           });
         }
 
-        const chk = card.querySelector('.chk-page-sel');
-        chk.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (chk.checked) state.selectedPageIds.add(page.id);
-          else state.selectedPageIds.delete(page.id);
-          renderAlbumPagesStrip();
-        });
-
-        const nameEl = card.querySelector('.page-name-label');
-        nameEl.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const input = document.createElement('input');
-          input.type = 'text';
-          input.value = page.name;
-          input.className = 'w-full bg-studio-950 border border-indigo-500 rounded px-1 py-0.5 text-[11px] text-white focus:outline-none';
-          nameEl.replaceWith(input);
-          input.focus();
-          input.select();
-          const commit = () => {
-            page.name = input.value.trim() || page.name;
-            renderAlbumPagesStrip();
-            scheduleRealtimeProjectSave();
-          };
-          input.addEventListener('click', ev => ev.stopPropagation());
-          input.addEventListener('blur', commit);
-          input.addEventListener('keydown', ev => {
-            ev.stopPropagation();
-            if (ev.key === 'Enter') input.blur();
-            else if (ev.key === 'Escape') renderAlbumPagesStrip();
-          });
-        });
-
         const delBtn = card.querySelector('.btn-del-page');
         if (delBtn) {
           delBtn.addEventListener('click', (e) => {
@@ -4455,7 +4426,7 @@
         }
 
         card.addEventListener('click', (e) => {
-          if (e.target.closest('button') || e.target.closest('input') || e.target.closest('.page-name-label')) return;
+          if (e.target.closest('button')) return;
           switchAlbumPage(idx);
         });
 
@@ -4643,7 +4614,7 @@
       const baseFilename = (document.getElementById('export-filename').value.trim() || defaultName).replace(/[\\/:*?"<>|]+/g, '-');
       const format = state.exportFormat;
       const quality = state.exportQuality;
-      const dpi = Number(document.getElementById('export-dpi-select')?.value || 300);
+      const dpi = Number(document.getElementById('export-dpi-select')?.value || 72);
       const includeBleed = !!document.getElementById('export-include-bleed')?.checked;
 
       let targetPages = [];
@@ -4816,7 +4787,7 @@
       document.getElementById('btn-page-duplicate').addEventListener('click', duplicateActiveAlbumPage);
       document.getElementById('btn-page-export-album').addEventListener('click', () => {
         const scopeSel = document.getElementById('export-scope-select');
-        if (scopeSel) scopeSel.value = state.selectedPageIds.size > 0 ? 'selected' : 'all';
+        if (scopeSel) scopeSel.value = 'all';
         document.getElementById('btn-open-export').click();
       });
 
