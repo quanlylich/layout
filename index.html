@@ -751,35 +751,9 @@
     </aside>
   </div>
 
-  <!-- BOTTOM BAR: QUẢN LÝ TRANG + DẢI TRANG ALBUM -->
-  <footer id="album-page-manager" class="h-[98px] bg-studio-900 border-t border-studio-800 flex items-center shrink-0 z-20">
-    <!-- Left Control Dock: Quản lý trang + Thêm/Nhân bản/Xuất toàn bộ -->
-    <div class="w-[296px] max-w-[44vw] h-full px-3 py-2.5 border-r border-studio-800 flex flex-col justify-between gap-1.5 shrink-0 bg-studio-950/35">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-semibold text-white flex items-center gap-1.5">
-          <i data-lucide="book-open" class="w-3.5 h-3.5 text-indigo-400"></i>
-          <span>Quản lý trang (<span id="album-page-count">1</span>)</span>
-        </span>
-      </div>
-
-      <div class="grid grid-cols-3 gap-1.5">
-        <button id="btn-page-add" title="Tạo trang mới" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[11px] font-medium text-zinc-200 transition">
-          <i data-lucide="plus" class="w-3 h-3 text-indigo-400 shrink-0"></i>
-          <span class="truncate">Thêm</span>
-        </button>
-        <button id="btn-page-duplicate" title="Nhân bản trang hiện tại" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[11px] font-medium text-zinc-300 transition">
-          <i data-lucide="copy" class="w-3 h-3 shrink-0"></i>
-          <span class="truncate">Nhân bản</span>
-        </button>
-        <button id="btn-page-export-album" title="Xuất toàn bộ Album" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white text-[11px] font-semibold shadow-md shadow-indigo-600/25 transition">
-          <i data-lucide="download" class="w-3 h-3 shrink-0"></i>
-          <span class="truncate">Xuất tất cả</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Right/Main Area: Full-width Horizontal Album Pages Strip -->
-    <div id="album-pages-strip" class="flex-1 flex items-center gap-2.5 overflow-x-auto h-full px-3 py-1.5"></div>
+  <!-- BOTTOM BAR: CHỈ HIỂN THỊ DẢI TRANG ALBUM CĂN GIỮA -->
+  <footer id="album-page-manager" tabindex="0" class="h-[96px] bg-studio-900 border-t border-studio-800 flex items-center overflow-x-auto shrink-0 z-20 focus:outline-none">
+    <div id="album-pages-strip" class="flex items-center gap-2.5 h-full px-4 py-1.5 mx-auto w-max"></div>
   </footer>
 
   <!-- EXPORT MODAL -->
@@ -810,6 +784,7 @@
           <label class="block text-xs text-zinc-400 mb-1.5">Phạm vi xuất (Album / Trang)</label>
           <select id="export-scope-select" class="w-full bg-studio-850 border border-studio-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
             <option value="current">Trang hiện tại</option>
+            <option value="selected">Các trang đang chọn</option>
             <option value="all">Toàn bộ Album (Tất cả trang)</option>
           </select>
         </div>
@@ -4347,30 +4322,66 @@
       showToast(`Đã xóa "${removed.name}".`, 'info');
     }
 
+    function selectAllAlbumPages() {
+      if (!state.pages || state.pages.length === 0) return;
+      const allSelected = state.pages.every(p => state.selectedPageIds.has(p.id));
+      if (allSelected) {
+        state.selectedPageIds.clear();
+        showToast('Đã bỏ chọn tất cả trang.', 'info');
+      } else {
+        state.pages.forEach(p => state.selectedPageIds.add(p.id));
+        showToast(`Đã chọn toàn bộ ${state.pages.length} trang trong Album!`, 'info');
+      }
+      renderAlbumPagesStrip();
+    }
+
     function renderAlbumPagesStrip() {
       const strip = document.getElementById('album-pages-strip');
-      const countEl = document.getElementById('album-page-count');
       if (!strip) return;
 
-      if (countEl) countEl.textContent = String(state.pages.length);
+      // Dọn các pageId không còn tồn tại
+      const validIds = new Set(state.pages.map(p => p.id));
+      Array.from(state.selectedPageIds).forEach(id => {
+        if (!validIds.has(id)) state.selectedPageIds.delete(id);
+      });
 
       strip.innerHTML = '';
       let draggedPageIdx = null;
 
+      // Nút Chọn tất cả / Bỏ chọn ở đầu dải trang (khi có từ 2 trang trở lên)
+      if (state.pages.length > 1) {
+        const allSelected = state.pages.every(p => state.selectedPageIds.has(p.id));
+        const selAllTile = document.createElement('button');
+        selAllTile.title = 'Chọn tất cả trang (Ctrl+A) • Giữ Ctrl + Click để chọn nhiều trang';
+        selAllTile.className = `shrink-0 w-[86px] h-[74px] rounded-xl border flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition ${
+          allSelected
+            ? 'bg-violet-600/20 border-violet-500 text-violet-200'
+            : 'bg-studio-850/60 border-studio-700 hover:border-violet-500/60 text-zinc-400 hover:text-violet-200'
+        }`;
+        selAllTile.innerHTML = `<i data-lucide="${allSelected ? 'check-square' : 'square'}" class="w-4 h-4"></i><span>${allSelected ? 'Bỏ chọn' : 'Chọn tất cả'}</span>`;
+        selAllTile.addEventListener('click', selectAllAlbumPages);
+        strip.appendChild(selAllTile);
+      }
+
       state.pages.forEach((page, idx) => {
         const isFirstPage = idx === 0;
         const isActive = idx === state.activePageIndex;
+        const isSelected = state.selectedPageIds.has(page.id);
         const card = document.createElement('div');
         card.draggable = !isFirstPage;
-        card.className = `group relative flex items-center gap-2 p-1.5 rounded-xl border shrink-0 w-[160px] h-[82px] transition cursor-pointer ${
-          isActive
-            ? 'bg-indigo-600/15 border-indigo-500 ring-1 ring-indigo-500/40'
-            : 'bg-studio-850 border-studio-700 hover:border-studio-600'
+        card.title = 'Click để mở trang • Giữ Ctrl + Click để chọn nhiều trang';
+        card.className = `group relative flex items-center gap-2 p-1.5 rounded-xl border shrink-0 w-[160px] h-[80px] transition cursor-pointer ${
+          isSelected
+            ? 'bg-violet-600/20 border-violet-500 ring-2 ring-violet-500/40'
+            : isActive
+              ? 'bg-indigo-600/15 border-indigo-500 ring-1 ring-indigo-500/40'
+              : 'bg-studio-850 border-studio-700 hover:border-studio-600'
         }`;
 
         card.innerHTML = `
-          <div class="relative w-12 h-[68px] rounded-lg bg-studio-950 overflow-hidden shrink-0 border border-studio-800 flex items-center justify-center">
+          <div class="relative w-12 h-[66px] rounded-lg bg-studio-950 overflow-hidden shrink-0 border border-studio-800 flex items-center justify-center">
             ${page.thumbnail ? `<img data-page-thumb="${page.id}" src="${page.thumbnail}" alt="${page.name}" class="w-full h-full object-contain" />` : `<img data-page-thumb="${page.id}" src="" alt="${page.name}" class="hidden w-full h-full object-contain" /><i data-lucide="file-image" class="w-4 h-4 text-zinc-600"></i>`}
+            ${isSelected ? '<span class="absolute top-1 left-1 w-4 h-4 rounded-full bg-violet-500 text-white flex items-center justify-center shadow"><i data-lucide="check" class="w-2.5 h-2.5"></i></span>' : ''}
           </div>
           <div class="flex-1 min-w-0 flex flex-col justify-between h-full py-0.5">
             <div>
@@ -4378,7 +4389,7 @@
               <div class="text-[9px] text-zinc-400 truncate mt-0.5">${page.width}×${page.height}</div>
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[9px] font-mono px-1.5 py-0.2 rounded ${isActive ? 'bg-indigo-500/30 text-indigo-200' : 'bg-studio-800 text-zinc-400'}">${isFirstPage ? '#1 Mặc định' : '#' + (idx + 1)}</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.2 rounded ${isSelected ? 'bg-violet-500/35 text-violet-100' : isActive ? 'bg-indigo-500/30 text-indigo-200' : 'bg-studio-800 text-zinc-400'}">${isFirstPage ? '#1 Mặc định' : '#' + (idx + 1)}</span>
               ${(!isFirstPage && state.pages.length > 1) ? `
                 <button title="Xóa trang" class="btn-del-page opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-rose-600/30 text-zinc-400 hover:text-rose-300 transition">
                   <i data-lucide="trash-2" class="w-3 h-3"></i>
@@ -4427,18 +4438,45 @@
 
         card.addEventListener('click', (e) => {
           if (e.target.closest('button')) return;
+          if (e.ctrlKey || e.metaKey) {
+            if (state.selectedPageIds.has(page.id)) state.selectedPageIds.delete(page.id);
+            else state.selectedPageIds.add(page.id);
+            renderAlbumPagesStrip();
+            return;
+          }
           switchAlbumPage(idx);
         });
 
         strip.appendChild(card);
       });
 
-      // Concept "+ Thêm trang" dashed tile at the end of the strip
+      // Nút "+ Thêm trang"
       const addTile = document.createElement('button');
-      addTile.className = 'shrink-0 w-[104px] h-[74px] rounded-xl border border-dashed border-studio-600 hover:border-indigo-500 bg-studio-850/40 hover:bg-indigo-500/10 flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-zinc-400 hover:text-indigo-300 transition';
+      addTile.className = 'shrink-0 w-[96px] h-[74px] rounded-xl border border-dashed border-studio-600 hover:border-indigo-500 bg-studio-850/40 hover:bg-indigo-500/10 flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-zinc-400 hover:text-indigo-300 transition';
       addTile.innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i><span>Thêm trang</span>';
       addTile.addEventListener('click', addNewAlbumPage);
       strip.appendChild(addTile);
+
+      // Nút "Xuất các trang đang chọn" bên phải nút Thêm trang
+      const selCount = state.selectedPageIds.size;
+      const exportSelTile = document.createElement('button');
+      exportSelTile.title = selCount > 0 ? `Xuất ${selCount} trang đang chọn` : 'Giữ Ctrl + Click hoặc nhấn Ctrl+A để chọn trang cần xuất';
+      exportSelTile.className = `shrink-0 min-w-[116px] px-3 h-[74px] rounded-xl border flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition ${
+        selCount > 0
+          ? 'bg-gradient-to-br from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 border-indigo-400/50 text-white shadow-lg shadow-indigo-600/25'
+          : 'bg-studio-850/60 border-studio-700 text-zinc-400 hover:text-zinc-200 hover:border-studio-600'
+      }`;
+      exportSelTile.innerHTML = `<i data-lucide="download" class="w-4 h-4"></i><span>${selCount > 0 ? `Xuất (${selCount} trang)` : 'Xuất trang chọn'}</span>`;
+      exportSelTile.addEventListener('click', () => {
+        if (state.selectedPageIds.size === 0) {
+          showToast('Hãy giữ Ctrl + Click vào các trang hoặc nhấn Ctrl+A để chọn trang cần xuất.', 'warning');
+          return;
+        }
+        const scopeSel = document.getElementById('export-scope-select');
+        if (scopeSel) scopeSel.value = 'selected';
+        document.getElementById('btn-open-export').click();
+      });
+      strip.appendChild(exportSelTile);
 
       lucide.createIcons();
     }
@@ -4782,14 +4820,7 @@
         document.getElementById('projects-modal').classList.remove('hidden');
       });
 
-      // Album Page Manager Events
-      document.getElementById('btn-page-add').addEventListener('click', addNewAlbumPage);
-      document.getElementById('btn-page-duplicate').addEventListener('click', duplicateActiveAlbumPage);
-      document.getElementById('btn-page-export-album').addEventListener('click', () => {
-        const scopeSel = document.getElementById('export-scope-select');
-        if (scopeSel) scopeSel.value = 'all';
-        document.getElementById('btn-open-export').click();
-      });
+
 
       // Project Manager Modal Events
       document.getElementById('btn-close-projects').addEventListener('click', () => {
@@ -5073,12 +5104,16 @@
         if (isTyping) return;
 
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+          e.preventDefault();
+          const leftSidebar = document.getElementById('left-sidebar');
+          const isLeftFocused = leftSidebar && leftSidebar.contains(document.activeElement);
           const isLibraryVisible = !document.getElementById('panel-layouts').classList.contains('hidden');
-          if (isLibraryVisible) {
-            e.preventDefault();
+          if (isLeftFocused && isLibraryVisible) {
             selectAllFilteredTemplates();
-            return;
+          } else {
+            selectAllAlbumPages();
           }
+          return;
         }
 
         if (e.code === 'Space' && !state.isSpacePressed) {
@@ -5114,6 +5149,10 @@
           if (!closedAny) {
             if (state.workspacePanMode) toggleWorkspacePanMode(false);
             if (state.selectedTemplateIds.size > 0) clearTemplateBatchSelection();
+            if (state.selectedPageIds.size > 0) {
+              state.selectedPageIds.clear();
+              renderAlbumPagesStrip();
+            }
             clearCanvasSelection();
           }
         } else if (e.key === '0' && !e.ctrlKey && !e.metaKey) {
