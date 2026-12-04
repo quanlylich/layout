@@ -4379,18 +4379,28 @@
       strip.innerHTML = '';
       let draggedPageIdx = null;
 
-      // Nút Chọn tất cả / Bỏ chọn ở đầu dải trang (khi có từ 2 trang trở lên)
-      if (state.pages.length > 1) {
-        const allSelected = state.pages.every(p => state.selectedPageIds.has(p.id));
+      // Nút dùng chung Chọn tất cả / Bỏ chọn ở đầu dải trang (cho cả Chọn tất cả và chọn thủ công bằng Ctrl/Shift)
+      const hasSelection = state.selectedPageIds.size > 0;
+      if (state.pages.length > 1 || hasSelection) {
         const selAllTile = document.createElement('button');
-        selAllTile.title = 'Chọn tất cả trang (Ctrl+A) • Giữ Ctrl + Click để chọn nhiều trang';
+        selAllTile.title = hasSelection
+          ? 'Bỏ chọn các trang đang chọn (Esc)'
+          : 'Chọn tất cả trang (Ctrl+A) • Giữ Ctrl/Shift + Click để chọn nhiều trang';
         selAllTile.className = `shrink-0 w-[86px] h-[74px] rounded-xl border flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition ${
-          allSelected
-            ? 'bg-violet-600/20 border-violet-500 text-violet-200'
+          hasSelection
+            ? 'bg-violet-600/20 border-violet-500 text-violet-200 hover:bg-violet-600/30'
             : 'bg-studio-850/60 border-studio-700 hover:border-violet-500/60 text-zinc-400 hover:text-violet-200'
         }`;
-        selAllTile.innerHTML = `<i data-lucide="${allSelected ? 'check-square' : 'square'}" class="w-4 h-4"></i><span>${allSelected ? 'Bỏ chọn' : 'Chọn tất cả'}</span>`;
-        selAllTile.addEventListener('click', selectAllAlbumPages);
+        selAllTile.innerHTML = `<i data-lucide="${hasSelection ? 'check-square' : 'square'}" class="w-4 h-4"></i><span>${hasSelection ? 'Bỏ chọn' : 'Chọn tất cả'}</span>`;
+        selAllTile.addEventListener('click', () => {
+          if (state.selectedPageIds.size > 0) {
+            state.selectedPageIds.clear();
+            renderAlbumPagesStrip();
+            showToast('Đã bỏ chọn các trang.', 'info');
+          } else {
+            selectAllAlbumPages();
+          }
+        });
         strip.appendChild(selAllTile);
       }
 
