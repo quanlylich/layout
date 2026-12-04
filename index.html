@@ -1007,7 +1007,7 @@
       <div id="projects-list-container" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
 
       <div class="px-5 py-3 bg-studio-950/60 border-t border-studio-800 flex items-center justify-between text-xs shrink-0">
-        <span id="projects-summary-text" class="text-zinc-400">0 dự án đã lưu • Tự động lưu mỗi 45 giây</span>
+        <span id="projects-summary-text" class="text-zinc-400">0 dự án đã lưu • Tự động lưu realtime</span>
         <button id="btn-close-projects-footer" class="px-4 py-1.5 rounded-xl bg-studio-800 hover:bg-studio-700 text-xs font-medium text-zinc-300">Đóng</button>
       </div>
     </div>
@@ -1123,7 +1123,11 @@
       pages: [],
       activePageIndex: 0,
       selectedPageIds: new Set(),
-      autoSaveTimer: null
+      autoSaveTimer: null,
+      liveThumbTimer: null,
+      realtimeSaveTimer: null,
+      isCurrentPageEdited: false,
+      isSavingProject: false
     };
 
     /* ============================================================================
@@ -1801,12 +1805,24 @@
           pushHistory();
           updateInspectorUI();
           renderLayersPanel();
+          scheduleLivePageSync(true);
         }
+      });
+
+      state.canvas.on('object:moving', () => {
+        if (!state.isHistoryRestoring) scheduleLivePageSync(true);
+      });
+      state.canvas.on('object:scaling', () => {
+        if (!state.isHistoryRestoring) scheduleLivePageSync(true);
+      });
+      state.canvas.on('object:rotating', () => {
+        if (!state.isHistoryRestoring) scheduleLivePageSync(true);
       });
 
       state.canvas.on('text:changed', () => {
         updateInspectorUI();
         renderLayersPanel();
+        scheduleLivePageSync(true);
       });
 
       state.canvas.on('mouse:dblclick', (opt) => {
@@ -2022,10 +2038,11 @@
       renderTemplatesList();
       renderLayersPanel();
       updateInspectorUI();
+      state.isCurrentPageEdited = false;
       if (state.pages && state.pages.length > 0 && state.pages[state.activePageIndex]) {
-        captureActivePageState();
+        captureActivePageState(true);
         renderAlbumPagesStrip();
-        setSaveStatus('Chưa lưu', true);
+        scheduleRealtimeProjectSave();
       }
     }
 
@@ -2474,6 +2491,7 @@
         }));
       }
       state.canvas.requestRenderAll();
+      scheduleLivePageSync(true);
     }
 
     function applyTextPreset(presetName) {
@@ -2562,6 +2580,9 @@
       if (state.history.length > 25) state.history.shift();
       state.historyIndex = state.history.length - 1;
       updateHistoryButtons();
+      if (state.history.length > 1) {
+        scheduleLivePageSync(true);
+      }
     }
 
     function serializeCanvasState() {
@@ -2674,6 +2695,7 @@
       renderLayersPanel();
       updateInspectorUI();
       updateHistoryButtons();
+      scheduleLivePageSync(false);
     }
 
     function updateHistoryButtons() {
@@ -2955,7 +2977,7 @@
             renderTemplatesList();
             return;
           }
-          loadTemplateToCanvas(tpl);
+          switchTemplateWithConfirm(tpl);
         });
 
         const delBtn = card.querySelector('.btn-del-tpl');
@@ -4096,7 +4118,56 @@
       return (state.pages || []).some((p, idx) => idx !== state.activePageIndex && Array.isArray(p.snapshot) && p.snapshot.some(o => o.customType === 'frame' && o.photoDataUrl === dataUrl));
     }
 
-    function captureActivePageState() {
+    function generateFastLiveThumbnail() {
+      if (!state.canvas) return '';
+      const lower = state.canvas.lowerCanvasEl;
+      if (!lower || !lower.width || !lower.height) {
+        return generateCanvasThumbnailDataUrl();
+      }
+      try {
+        const tW = 180;
+        const tH = Math.max(48, Math.round(tW * (state.nativeHeight / Math.max(1, state.nativeWidth))));
+        const c = document.createElement('canvas');
+        c.width = tW;
+        c.height = tH;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(0, 0, tW, tH);
+        ctx.drawImage(lower, 0, 0, lower.width, lower.height, 0, 0, tW, tH);
+        return c.toDataURL('image/jpeg', 0.78);
+      } catch {
+        return generateCanvasThumbnailDataUrl();
+      }
+    }
+
+    function isCurrentPageModified() {
+      if (state.isCurrentPageEdited) return true;
+      if (state.history && state.history.length > 1) return true;
+      if (state.canvas) {
+        const hasPhoto = state.canvas.getObjects().some(o => o.customType === 'frame' && !!o.linkedImage);
+        if (hasPhoto) return true;
+      }
+      return false;
+    }
+
+    async function switchTemplateWithConfirm(tpl) {
+      if (!tpl) return;
+      if (isCurrentPageModified()) {
+        const curPageName = state.pages[state.activePageIndex]?.name || 'Trang hiện tại';
+        const confirmed = await showStudioConfirm({
+          title: 'Xác nhận đổi mẫu Layout',
+          message: `"${curPageName}" đang được chỉnh sửa. Nếu chuyển sang mẫu "${tpl.name}", toàn bộ ảnh và chỉnh sửa trên trang này sẽ bị thay thế.\n\nBạn có chắc chắn muốn đổi mẫu không?`,
+          confirmText: 'Đổi mẫu ngay',
+          cancelText: 'Giữ nguyên',
+          variant: 'warning'
+        });
+        if (!confirmed) return;
+      }
+      await loadTemplateToCanvas(tpl);
+      showToast(`Đã áp dụng mẫu "${tpl.name}" cho ${state.pages[state.activePageIndex]?.name || 'trang hiện tại'}.`, 'success');
+    }
+
+    function captureActivePageState(useFastThumb = false) {
       if (!state.canvas || state.pages.length === 0) return;
       const page = state.pages[state.activePageIndex];
       if (!page) return;
@@ -4105,7 +4176,49 @@
       page.height = state.nativeHeight;
       page.templateId = state.activeTemplateId;
       page.templateName = document.getElementById('current-doc-name').textContent || page.templateName;
-      page.thumbnail = generateCanvasThumbnailDataUrl();
+      page.thumbnail = useFastThumb ? generateFastLiveThumbnail() : generateCanvasThumbnailDataUrl();
+    }
+
+    function updateActivePageThumbInDOM() {
+      const page = state.pages[state.activePageIndex];
+      if (!page) return;
+      page.thumbnail = generateFastLiveThumbnail();
+      const imgEl = document.querySelector(`img[data-page-thumb="${page.id}"]`);
+      if (imgEl) {
+        imgEl.src = page.thumbnail;
+      } else {
+        renderAlbumPagesStrip();
+      }
+    }
+
+    function scheduleLivePageSync(markEdited = true) {
+      if (state.isHistoryRestoring) return;
+      if (markEdited) state.isCurrentPageEdited = true;
+      if (!state.pages || state.pages.length === 0) return;
+
+      clearTimeout(state.liveThumbTimer);
+      state.liveThumbTimer = setTimeout(() => {
+        updateActivePageThumbInDOM();
+        scheduleRealtimeProjectSave();
+      }, 120);
+    }
+
+    function scheduleRealtimeProjectSave() {
+      if (!state.pages || state.pages.length === 0) return;
+      setSaveStatus('Đang lưu...', true);
+      clearTimeout(state.realtimeSaveTimer);
+      state.realtimeSaveTimer = setTimeout(async () => {
+        if (state.isSavingProject) return;
+        state.isSavingProject = true;
+        try {
+          await saveCurrentProject(false, true);
+        } catch (err) {
+          console.warn('Realtime auto-save error:', err);
+          setSaveStatus('Lỗi lưu', true);
+        } finally {
+          state.isSavingProject = false;
+        }
+      }, 650);
     }
 
     function initAlbumWithCurrentCanvas() {
@@ -4113,14 +4226,16 @@
       state.pages = [{
         id: 'page-' + Date.now(),
         name: 'Trang 1',
+        isDefault: true,
         templateId: state.activeTemplateId,
         templateName: docName,
         width: state.nativeWidth,
         height: state.nativeHeight,
-        thumbnail: generateCanvasThumbnailDataUrl(),
+        thumbnail: generateFastLiveThumbnail(),
         snapshot: serializeCanvasState()
       }];
       state.activePageIndex = 0;
+      state.isCurrentPageEdited = false;
       state.selectedPageIds.clear();
       renderAlbumPagesStrip();
     }
@@ -4128,7 +4243,7 @@
     async function switchAlbumPage(targetIndex) {
       if (targetIndex < 0 || targetIndex >= state.pages.length) return;
       if (targetIndex === state.activePageIndex) return;
-      captureActivePageState();
+      captureActivePageState(true);
 
       state.activePageIndex = targetIndex;
       const target = state.pages[targetIndex];
@@ -4144,18 +4259,21 @@
       clearCanvasSelection();
       state.history = [target.snapshot || []];
       state.historyIndex = 0;
+      state.isCurrentPageEdited = false;
       updateHistoryButtons();
       renderAlbumPagesStrip();
       renderPhotoBin();
+      scheduleRealtimeProjectSave();
     }
 
     async function addNewAlbumPage() {
-      captureActivePageState();
+      captureActivePageState(true);
       const tpl = state.templates.find(t => t.id === state.activeTemplateId) || state.templates[0];
       const nextNum = state.pages.length + 1;
       const newPage = {
         id: 'page-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
         name: `Trang ${nextNum}`,
+        isDefault: false,
         templateId: tpl ? tpl.id : state.activeTemplateId,
         templateName: tpl ? tpl.name : 'Layout',
         width: tpl ? tpl.width : state.nativeWidth,
@@ -4168,20 +4286,22 @@
       if (tpl) {
         await loadTemplateToCanvas(tpl);
         newPage.snapshot = serializeCanvasState();
-        newPage.thumbnail = generateCanvasThumbnailDataUrl();
+        newPage.thumbnail = generateFastLiveThumbnail();
       }
+      state.isCurrentPageEdited = false;
       renderAlbumPagesStrip();
-      setSaveStatus('Chưa lưu', true);
+      scheduleRealtimeProjectSave();
       showToast(`Đã thêm "${newPage.name}" vào Album!`, 'success');
     }
 
     async function duplicateActiveAlbumPage() {
-      captureActivePageState();
+      captureActivePageState(true);
       const cur = state.pages[state.activePageIndex];
       if (!cur) return;
       const clonePage = {
         id: 'page-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
         name: `${cur.name} (Bản sao)`,
+        isDefault: false,
         templateId: cur.templateId,
         templateName: cur.templateName,
         width: cur.width,
@@ -4191,11 +4311,15 @@
       };
       state.pages.splice(state.activePageIndex + 1, 0, clonePage);
       await switchAlbumPage(state.activePageIndex + 1);
-      setSaveStatus('Chưa lưu', true);
+      scheduleRealtimeProjectSave();
       showToast(`Đã nhân bản trang thành "${clonePage.name}".`, 'success');
     }
 
     async function deleteAlbumPage(index) {
+      if (index === 0) {
+        showToast('Trang 1 là trang mặc định và không thể xóa.', 'warning');
+        return;
+      }
       if (state.pages.length <= 1) {
         showToast('Album phải có ít nhất 1 trang.', 'warning');
         return;
@@ -4207,7 +4331,7 @@
       const nextIdx = Math.min(index, state.pages.length - 1);
       state.activePageIndex = -1;
       await switchAlbumPage(nextIdx);
-      setSaveStatus('Chưa lưu', true);
+      scheduleRealtimeProjectSave();
       showToast(`Đã xóa "${removed.name}".`, 'info');
     }
 
@@ -4227,10 +4351,11 @@
       let draggedPageIdx = null;
 
       state.pages.forEach((page, idx) => {
+        const isFirstPage = idx === 0;
         const isActive = idx === state.activePageIndex;
         const isSelected = state.selectedPageIds.has(page.id);
         const card = document.createElement('div');
-        card.draggable = true;
+        card.draggable = !isFirstPage;
         card.className = `group relative flex items-center gap-2 p-1.5 rounded-xl border shrink-0 w-[164px] h-[86px] transition cursor-pointer ${
           isActive
             ? 'bg-indigo-600/15 border-indigo-500 ring-1 ring-indigo-500/40'
@@ -4241,7 +4366,7 @@
 
         card.innerHTML = `
           <div class="relative w-12 h-[72px] rounded-lg bg-studio-950 overflow-hidden shrink-0 border border-studio-800 flex items-center justify-center">
-            ${page.thumbnail ? `<img src="${page.thumbnail}" alt="${page.name}" class="w-full h-full object-contain" />` : '<i data-lucide="file-image" class="w-4 h-4 text-zinc-600"></i>'}
+            ${page.thumbnail ? `<img data-page-thumb="${page.id}" src="${page.thumbnail}" alt="${page.name}" class="w-full h-full object-contain" />` : `<img data-page-thumb="${page.id}" src="" alt="${page.name}" class="hidden w-full h-full object-contain" /><i data-lucide="file-image" class="w-4 h-4 text-zinc-600"></i>`}
             <input type="checkbox" ${isSelected ? 'checked' : ''} title="Chọn trang để xuất hàng loạt" class="chk-page-sel ${isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} absolute top-1 left-1 accent-indigo-500 w-3.5 h-3.5 rounded cursor-pointer transition" />
           </div>
           <div class="flex-1 min-w-0 flex flex-col justify-between h-full py-0.5">
@@ -4250,38 +4375,44 @@
               <div class="text-[9px] text-zinc-400 truncate mt-0.5">${page.width}×${page.height}</div>
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[9px] font-mono px-1.5 py-0.2 rounded ${isActive ? 'bg-indigo-500/30 text-indigo-200' : 'bg-studio-800 text-zinc-400'}">#${idx + 1}</span>
-              ${state.pages.length > 1 ? `
+              <span class="text-[9px] font-mono px-1.5 py-0.2 rounded ${isActive ? 'bg-indigo-500/30 text-indigo-200' : 'bg-studio-800 text-zinc-400'}">${isFirstPage ? '#1 Mặc định' : '#' + (idx + 1)}</span>
+              ${(!isFirstPage && state.pages.length > 1) ? `
                 <button title="Xóa trang" class="btn-del-page opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-rose-600/30 text-zinc-400 hover:text-rose-300 transition">
                   <i data-lucide="trash-2" class="w-3 h-3"></i>
                 </button>
-              ` : ''}
+              ` : `
+                <span title="Trang 1 mặc định không thể xóa" class="p-1 text-zinc-600">
+                  <i data-lucide="lock" class="w-2.5 h-2.5"></i>
+                </span>
+              `}
             </div>
           </div>
         `;
 
-        card.addEventListener('dragstart', (e) => {
-          draggedPageIdx = idx;
-          card.classList.add('opacity-50');
-          e.dataTransfer.effectAllowed = 'move';
-        });
-        card.addEventListener('dragover', (e) => e.preventDefault());
-        card.addEventListener('drop', (e) => {
-          e.preventDefault();
-          if (draggedPageIdx === null || draggedPageIdx === idx) return;
-          captureActivePageState();
-          const activeId = state.pages[state.activePageIndex]?.id;
-          const [moved] = state.pages.splice(draggedPageIdx, 1);
-          state.pages.splice(idx, 0, moved);
-          state.activePageIndex = state.pages.findIndex(p => p.id === activeId);
-          draggedPageIdx = null;
-          renderAlbumPagesStrip();
-          setSaveStatus('Chưa lưu', true);
-        });
-        card.addEventListener('dragend', () => {
-          draggedPageIdx = null;
-          card.classList.remove('opacity-50');
-        });
+        if (!isFirstPage) {
+          card.addEventListener('dragstart', (e) => {
+            draggedPageIdx = idx;
+            card.classList.add('opacity-50');
+            e.dataTransfer.effectAllowed = 'move';
+          });
+          card.addEventListener('dragover', (e) => e.preventDefault());
+          card.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (draggedPageIdx === null || draggedPageIdx === idx || draggedPageIdx === 0 || idx === 0) return;
+            captureActivePageState(true);
+            const activeId = state.pages[state.activePageIndex]?.id;
+            const [moved] = state.pages.splice(draggedPageIdx, 1);
+            state.pages.splice(idx, 0, moved);
+            state.activePageIndex = state.pages.findIndex(p => p.id === activeId);
+            draggedPageIdx = null;
+            renderAlbumPagesStrip();
+            scheduleRealtimeProjectSave();
+          });
+          card.addEventListener('dragend', () => {
+            draggedPageIdx = null;
+            card.classList.remove('opacity-50');
+          });
+        }
 
         const chk = card.querySelector('.chk-page-sel');
         chk.addEventListener('click', (e) => {
@@ -4304,7 +4435,7 @@
           const commit = () => {
             page.name = input.value.trim() || page.name;
             renderAlbumPagesStrip();
-            setSaveStatus('Chưa lưu', true);
+            scheduleRealtimeProjectSave();
           };
           input.addEventListener('click', ev => ev.stopPropagation());
           input.addEventListener('blur', commit);
@@ -4350,7 +4481,7 @@
     }
 
     async function saveCurrentProject(asNew = false, silent = false) {
-      captureActivePageState();
+      captureActivePageState(silent);
       const inputEl = document.getElementById('input-current-project-name');
       const name = (inputEl && inputEl.value.trim()) || state.currentProjectName || 'Album Chưa Đặt Tên';
       state.currentProjectName = name;
@@ -4451,7 +4582,7 @@
       updateHeaderProjectPicker();
       if (!container) return;
 
-      if (summary) summary.textContent = `${state.projects.length} dự án đã lưu • Tự động lưu mỗi 45 giây`;
+      if (summary) summary.textContent = `${state.projects.length} dự án đã lưu • Tự động lưu realtime`;
 
       if (state.projects.length === 0) {
         container.innerHTML = `<div class="text-center py-10 text-xs text-zinc-500">Chưa có dự án nào được lưu. Nhấn "Lưu dự án" ở trên để lưu toàn bộ Album hiện tại.</div>`;
@@ -5107,6 +5238,7 @@
         frame.linkedImage.set({ scaleX: newScale, scaleY: newScale });
         syncGhostPreview(frame);
         state.canvas.requestRenderAll();
+        scheduleLivePageSync(true);
       });
 
       document.getElementById('slider-img-rotate').addEventListener('input', (e) => {
@@ -5117,6 +5249,7 @@
         frame.linkedImage.set('angle', deg);
         syncGhostPreview(frame);
         state.canvas.requestRenderAll();
+        scheduleLivePageSync(true);
       });
 
       document.getElementById('btn-img-flip-h').addEventListener('click', () => {
@@ -5164,6 +5297,7 @@
         frame.linkedImage.setCoords();
         syncGhostPreview(frame);
         state.canvas.requestRenderAll();
+        scheduleLivePageSync(true);
       });
 
       document.getElementById('slider-img-offset-y').addEventListener('input', (e) => {
@@ -5176,6 +5310,7 @@
         frame.linkedImage.setCoords();
         syncGhostPreview(frame);
         state.canvas.requestRenderAll();
+        scheduleLivePageSync(true);
       });
 
       let isPanningImage = false;
@@ -5223,6 +5358,7 @@
         obj.set('text', e.target.value);
         state.canvas.requestRenderAll();
         renderLayersPanel();
+        scheduleLivePageSync(true);
       });
 
       document.getElementById('select-text-font').addEventListener('change', (e) => {
@@ -5261,6 +5397,7 @@
         if (!obj || obj.customType !== 'text') return;
         obj.set('fontSize', Math.max(8, Number(e.target.value)));
         state.canvas.requestRenderAll();
+        scheduleLivePageSync(true);
       });
 
       document.getElementById('input-text-color').addEventListener('input', (e) => {
@@ -5269,6 +5406,7 @@
         obj.set('fill', e.target.value);
         document.getElementById('text-color-hex').textContent = e.target.value.toUpperCase();
         state.canvas.requestRenderAll();
+        scheduleLivePageSync(true);
       });
 
       document.querySelectorAll('.btn-text-align').forEach(btn => {
@@ -5304,6 +5442,7 @@
         document.getElementById('val-letter-spacing').textContent = val;
         obj.set('charSpacing', val);
         state.canvas.requestRenderAll();
+        scheduleLivePageSync(true);
       });
 
       document.getElementById('slider-line-height').addEventListener('input', (e) => {
@@ -5313,6 +5452,7 @@
         document.getElementById('val-line-height').textContent = val.toFixed(2);
         obj.set('lineHeight', val);
         state.canvas.requestRenderAll();
+        scheduleLivePageSync(true);
       });
 
       document.querySelectorAll('.btn-text-preset').forEach(btn => {
@@ -5396,6 +5536,7 @@
         obj.set('opacity', val / 100);
         if (obj.linkedImage) obj.linkedImage.set('opacity', val / 100);
         state.canvas.requestRenderAll();
+        scheduleLivePageSync(true);
       });
 
       document.getElementById('btn-layer-up').addEventListener('click', () => {
@@ -5565,7 +5706,6 @@
 
       state.templates = [...savedTemplates, ...builtIn];
       renderLayoutGroupsChips();
-      renderDraftsBadge();
       renderTemplatesList();
       renderPhotoBin();
       initTemplatesAutoLoadScroll();
@@ -5581,11 +5721,27 @@
       const lastProjId = localStorage.getItem('psd_studio_last_project_id');
       if (lastProjId && state.projects.some(p => p.id === lastProjId)) {
         await openProjectById(lastProjId);
+        if (!state.pages || state.pages.length === 0) {
+          await loadTemplateToCanvas(state.templates[0]);
+          initAlbumWithCurrentCanvas();
+          await saveCurrentProject(false, true);
+        }
       } else {
         await loadTemplateToCanvas(state.templates[0]);
         initAlbumWithCurrentCanvas();
+        await saveCurrentProject(false, true);
       }
       startProjectAutoSave();
+
+      // Lưu dự án khi đổi tên trực tiếp trong ô tên dự án
+      const projNameInp = document.getElementById('input-current-project-name');
+      if (projNameInp) {
+        projNameInp.addEventListener('input', () => {
+          state.currentProjectName = projNameInp.value.trim() || 'Album Chưa Đặt Tên';
+          updateHeaderProjectPicker();
+          scheduleRealtimeProjectSave();
+        });
+      }
 
       // Tự động thu gọn Sidebar trên Tablet/Mobile để ưu tiên không gian Canvas
       if (window.innerWidth <= 1024) {
