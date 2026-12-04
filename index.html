@@ -831,9 +831,9 @@
         <div id="export-quality-group">
           <div class="flex justify-between text-xs mb-1.5">
             <span class="text-zinc-400">Chất lượng nén JPG</span>
-            <span id="export-quality-val" class="font-mono font-semibold text-white">95%</span>
+            <span id="export-quality-val" class="font-mono font-semibold text-white">98%</span>
           </div>
-          <input type="range" id="export-quality-slider" min="80" max="100" value="95" class="w-full" />
+          <input type="range" id="export-quality-slider" min="80" max="100" value="98" class="w-full" />
         </div>
       </div>
 
@@ -1098,7 +1098,7 @@
       historyIndex: -1,
       isHistoryRestoring: false,
       exportFormat: 'jpeg',
-      exportQuality: 0.95,
+      exportQuality: 0.98,
       exportSequence: Number(localStorage.getItem('psd_studio_export_seq') || 1),
       // Phase 4 & 5: Multi-page Album & Project Manager State
       projects: [],
@@ -1763,8 +1763,13 @@
         preserveObjectStacking: true,
         selection: true,
         controlsAboveOverlay: true,
+        imageSmoothingEnabled: true,
         backgroundColor: '#18181b'
       });
+      if (state.canvas.contextContainer) {
+        state.canvas.contextContainer.imageSmoothingEnabled = true;
+        state.canvas.contextContainer.imageSmoothingQuality = 'high';
+      }
 
       fabric.Object.prototype.set({
         transparentCorners: false,
@@ -2262,6 +2267,7 @@
             originX: 'center', originY: 'center',
             scaleX: scale, scaleY: scale,
             clipPath: clipRect,
+            objectCaching: false,
             selectable: false,
             evented: false
           });
@@ -3521,40 +3527,203 @@
       }
     }
 
+    /* ============================================================================
+     * COLOR-ACCURATE 1:1 NATIVE EXPORT + sRGB ICC PROFILE & DPI INJECTOR
+     * ============================================================================ */
+    const SRGB_ICC_PROFILE_B64 = 'AAACTGxjbXMEQAAAbW50clJHQiBYWVogB+oADAAEAA0ADQAQYWNzcEFQUEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1sY21zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALZGVzYwAAAQgAAAA2Y3BydAAAAUAAAABMd3RwdAAAAYwAAAAUY2hhZAAAAaAAAAAsclhZWgAAAcwAAAAUYlhZWgAAAeAAAAAUZ1hZWgAAAfQAAAAUclRSQwAAAggAAAAgZ1RSQwAAAggAAAAgYlRSQwAAAggAAAAgY2hybQAAAigAAAAkbWx1YwAAAAAAAAABAAAADGVuVVMAAAAaAAAAHABzAFIARwBCACAAYgB1AGkAbAB0AC0AaQBuAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAADAAAAAcAE4AbwAgAGMAbwBwAHkAcgBpAGcAaAB0ACwAIAB1AHMAZQAgAGYAcgBlAGUAbAB5WFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDEIAAAXe///zJQAAB5MAAP2Q///7of///aIAAAPcAADAblhZWiAAAAAAAABvoAAAOPUAAAOQWFlaIAAAAAAAACSfAAAPhAAAtsNYWVogAAAAAAAAYpcAALeHAAAY2XBhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbY2hybQAAAAAAAwAAAACj1wAAVHsAAEzNAACZmgAAJmYAAA9c';
+
+    function base64ToUint8Array(b64) {
+      const bin = atob(b64);
+      const len = bin.length;
+      const out = new Uint8Array(len);
+      for (let i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function dataUrlToUint8Array(dataUrl) {
+      const idx = dataUrl.indexOf(',');
+      return base64ToUint8Array(dataUrl.slice(idx + 1));
+    }
+
+    function uint8ArrayToBlobUrl(bytes, mime) {
+      return URL.createObjectURL(new Blob([bytes], { type: mime }));
+    }
+
+    const _crc32Table = (() => {
+      const table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[n] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32Bytes(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        c = _crc32Table[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      }
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function makePngChunk(typeStr, dataBytes) {
+      const len = dataBytes.length;
+      const chunk = new Uint8Array(12 + len);
+      const dv = new DataView(chunk.buffer);
+      dv.setUint32(0, len, false);
+      for (let i = 0; i < 4; i++) chunk[4 + i] = typeStr.charCodeAt(i);
+      chunk.set(dataBytes, 8);
+      const crc = crc32Bytes(chunk.subarray(4, 8 + len));
+      dv.setUint32(8 + len, crc, false);
+      return chunk;
+    }
+
+    function injectPngSrgbAndDpi(pngBytes, dpi = 72) {
+      // Verify PNG signature (8 bytes) + IHDR chunk (25 bytes -> ends at offset 33)
+      if (pngBytes.length < 33 || pngBytes[0] !== 0x89 || pngBytes[1] !== 0x50) return pngBytes;
+      const srgbChunk = makePngChunk('sRGB', new Uint8Array([0])); // 0 = Perceptual
+      const gamaData = new Uint8Array(4);
+      new DataView(gamaData.buffer).setUint32(0, 45455, false); // gamma 1/2.2
+      const gamaChunk = makePngChunk('gAMA', gamaData);
+
+      const ppm = Math.round((dpi || 72) / 0.0254);
+      const physData = new Uint8Array(9);
+      const pdv = new DataView(physData.buffer);
+      pdv.setUint32(0, ppm, false);
+      pdv.setUint32(4, ppm, false);
+      physData[8] = 1; // meters
+      const physChunk = makePngChunk('pHYs', physData);
+
+      const head = pngBytes.subarray(0, 33);
+      const tail = pngBytes.subarray(33);
+      const out = new Uint8Array(head.length + srgbChunk.length + gamaChunk.length + physChunk.length + tail.length);
+      let pos = 0;
+      out.set(head, pos); pos += head.length;
+      out.set(srgbChunk, pos); pos += srgbChunk.length;
+      out.set(gamaChunk, pos); pos += gamaChunk.length;
+      out.set(physChunk, pos); pos += physChunk.length;
+      out.set(tail, pos);
+      return out;
+    }
+
+    function injectJpegSrgbAndDpi(jpegBytes, dpi = 72) {
+      if (jpegBytes.length < 4 || jpegBytes[0] !== 0xFF || jpegBytes[1] !== 0xD8) return jpegBytes;
+      const d = Math.max(72, Math.min(600, Math.round(dpi || 72)));
+
+      // Build APP0 JFIF segment with exact DPI
+      const app0 = new Uint8Array([
+        0xFF, 0xE0, 0x00, 0x10,
+        0x4A, 0x46, 0x49, 0x46, 0x00, // "JFIF\0"
+        0x01, 0x01,                   // version 1.1
+        0x01,                         // units: dots per inch
+        (d >> 8) & 0xFF, d & 0xFF,    // Xdensity
+        (d >> 8) & 0xFF, d & 0xFF,    // Ydensity
+        0x00, 0x00                    // no thumbnail
+      ]);
+
+      // Build APP2 ICC_PROFILE segment (sRGB IEC61966-2.1)
+      const icc = base64ToUint8Array(SRGB_ICC_PROFILE_B64);
+      const iccHeader = new Uint8Array([
+        0x49, 0x43, 0x43, 0x5F, 0x50, 0x52, 0x4F, 0x46, 0x49, 0x4C, 0x45, 0x00, // "ICC_PROFILE\0"
+        0x01, 0x01 // chunk 1 of 1
+      ]);
+      const app2Len = 2 + iccHeader.length + icc.length;
+      const app2 = new Uint8Array(2 + app2Len);
+      app2[0] = 0xFF;
+      app2[1] = 0xE2;
+      app2[2] = (app2Len >> 8) & 0xFF;
+      app2[3] = app2Len & 0xFF;
+      app2.set(iccHeader, 4);
+      app2.set(icc, 4 + iccHeader.length);
+
+      // Skip existing APP0 if present right after SOI
+      let bodyStart = 2;
+      if (jpegBytes[2] === 0xFF && jpegBytes[3] === 0xE0 && jpegBytes.length > 6) {
+        const segLen = (jpegBytes[4] << 8) | jpegBytes[5];
+        bodyStart = 4 + segLen;
+      }
+      const body = jpegBytes.subarray(bodyStart);
+
+      const out = new Uint8Array(2 + app0.length + app2.length + body.length);
+      let pos = 0;
+      out[0] = 0xFF; out[1] = 0xD8; pos = 2;
+      out.set(app0, pos); pos += app0.length;
+      out.set(app2, pos); pos += app2.length;
+      out.set(body, pos);
+      return out;
+    }
+
+    function renderCanvasAtNative1x({ format = 'jpeg', quality = 0.98, dpi = 72, returnBytes = false } = {}) {
+      clearCanvasSelection();
+      const emptyFrames = state.canvas.getObjects().filter(o => o.customType === 'frame' && !o.linkedImage);
+      emptyFrames.forEach(f => f.set('visible', false));
+
+      // Lưu trạng thái viewport & cache hiện tại
+      const prevZoom = state.viewportZoom;
+      const prevW = state.canvas.getWidth();
+      const prevH = state.canvas.getHeight();
+      const prevRetina = state.canvas.enableRetinaScaling;
+      const prevCaching = state.canvas.getObjects().map(o => ({ obj: o, caching: o.objectCaching }));
+
+      // Kết xuất trực tiếp ở tỉ lệ gốc 1:1, tắt objectCaching để tránh giảm tương phản/nhạt màu do cache thu nhỏ
+      state.canvas.enableRetinaScaling = false;
+      prevCaching.forEach(item => { item.obj.objectCaching = false; });
+      state.canvas.setDimensions({ width: state.nativeWidth, height: state.nativeHeight });
+      state.canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+      if (state.canvas.contextContainer) {
+        state.canvas.contextContainer.imageSmoothingEnabled = true;
+        state.canvas.contextContainer.imageSmoothingQuality = 'high';
+      }
+      state.canvas.renderAll();
+
+      const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+      const rawDataUrl = state.canvas.lowerCanvasEl.toDataURL(mime, quality);
+
+      // Khôi phục lại giao diện chỉnh sửa
+      prevCaching.forEach(item => { item.obj.objectCaching = item.caching; });
+      state.canvas.enableRetinaScaling = prevRetina;
+      emptyFrames.forEach(f => f.set('visible', true));
+      state.canvas.setDimensions({ width: prevW, height: prevH });
+      state.canvas.setZoom(prevZoom);
+      state.canvas.renderAll();
+
+      if (!returnBytes) return rawDataUrl;
+
+      let bytes = dataUrlToUint8Array(rawDataUrl);
+      if (format === 'png') {
+        bytes = injectPngSrgbAndDpi(bytes, dpi);
+      } else {
+        bytes = injectJpegSrgbAndDpi(bytes, dpi);
+      }
+      return { bytes, mime, rawDataUrl };
+    }
+
     function exportFinalImage() {
       const defaultName = `Layout Auto ${state.exportSequence}`;
       const filename = (document.getElementById('export-filename').value.trim() || defaultName);
       const format = state.exportFormat;
       const quality = state.exportQuality;
+      const dpi = Number(document.getElementById('export-dpi-select')?.value || 72);
 
-      clearCanvasSelection();
-
-      const emptyFrames = state.canvas.getObjects().filter(o => o.customType === 'frame' && !o.linkedImage);
-      emptyFrames.forEach(f => f.set('visible', false));
-      state.canvas.requestRenderAll();
-
-      const multiplier = 1 / state.viewportZoom;
-      const dataURL = state.canvas.toDataURL({
-        format: format,
-        quality: quality,
-        multiplier: multiplier
-      });
-
-      emptyFrames.forEach(f => f.set('visible', true));
-      state.canvas.requestRenderAll();
+      const { bytes, mime } = renderCanvasAtNative1x({ format, quality, dpi, returnBytes: true });
+      const blobUrl = uint8ArrayToBlobUrl(bytes, mime);
 
       const link = document.createElement('a');
       link.download = `${filename}.${format === 'jpeg' ? 'jpg' : 'png'}`;
-      link.href = dataURL;
+      link.href = blobUrl;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
 
       state.exportSequence += 1;
       localStorage.setItem('psd_studio_export_seq', String(state.exportSequence));
 
       document.getElementById('export-modal').classList.add('hidden');
-      showToast(`Đã xuất file "${filename}.${format === 'jpeg' ? 'jpg' : 'png'}" thành công!`, 'success');
+      showToast(`Đã xuất file "${filename}.${format === 'jpeg' ? 'jpg' : 'png'}" chuẩn màu sRGB (${dpi} DPI)!`, 'success');
     }
 
     /* ============================================================================
@@ -4001,14 +4170,7 @@
 
     function openCanvasPreview() {
       if (!state.canvas) return;
-      clearCanvasSelection();
-      const emptyFrames = state.canvas.getObjects().filter(o => o.customType === 'frame' && !o.linkedImage);
-      emptyFrames.forEach(f => f.set('visible', false));
-      state.canvas.requestRenderAll();
-
-      const dataURL = state.canvas.toDataURL({ format: 'jpeg', quality: 0.92, multiplier: Math.min(2, 1 / state.viewportZoom) });
-      emptyFrames.forEach(f => f.set('visible', true));
-      state.canvas.requestRenderAll();
+      const dataURL = renderCanvasAtNative1x({ format: 'jpeg', quality: 0.98, dpi: 72, returnBytes: false });
 
       document.getElementById('preview-image-el').src = dataURL;
       document.getElementById('preview-doc-title').textContent = `Xem trước: ${document.getElementById('current-doc-name').textContent} (${state.nativeWidth} × ${state.nativeHeight} px)`;
@@ -4798,15 +4960,7 @@
               await switchAlbumPage(pIdx);
             }
 
-            clearCanvasSelection();
-            const emptyFrames = state.canvas.getObjects().filter(o => o.customType === 'frame' && !o.linkedImage);
-            emptyFrames.forEach(f => f.set('visible', false));
-            state.canvas.requestRenderAll();
-
-            const multiplier = 1 / state.viewportZoom;
-            const imgData = state.canvas.toDataURL({ format: 'jpeg', quality, multiplier });
-            emptyFrames.forEach(f => f.set('visible', true));
-            state.canvas.requestRenderAll();
+            const imgData = renderCanvasAtNative1x({ format: 'jpeg', quality, dpi, returnBytes: false });
 
             const pxToMm = 25.4 / dpi;
             const wMm = Math.max(20, +(state.nativeWidth * pxToMm).toFixed(2));
@@ -4839,23 +4993,17 @@
               await switchAlbumPage(pIdx);
             }
 
-            clearCanvasSelection();
-            const emptyFrames = state.canvas.getObjects().filter(o => o.customType === 'frame' && !o.linkedImage);
-            emptyFrames.forEach(f => f.set('visible', false));
-            state.canvas.requestRenderAll();
-
-            const multiplier = 1 / state.viewportZoom;
-            const dataURL = state.canvas.toDataURL({ format, quality, multiplier });
-            emptyFrames.forEach(f => f.set('visible', true));
-            state.canvas.requestRenderAll();
+            const { bytes, mime } = renderCanvasAtNative1x({ format, quality, dpi, returnBytes: true });
+            const blobUrl = uint8ArrayToBlobUrl(bytes, mime);
 
             const safePageName = (p.name || `Page-${i + 1}`).replace(/[\\/:*?"<>|]+/g, '-');
             const link = document.createElement('a');
             link.download = `${baseFilename}-${safePageName}.${format === 'jpeg' ? 'jpg' : 'png'}`;
-            link.href = dataURL;
+            link.href = blobUrl;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
             await new Promise(r => setTimeout(r, 260));
           }
           showToast(`Đã xuất thành công ${targetPages.length} trang (${format.toUpperCase()})!`, 'success');
