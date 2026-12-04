@@ -150,12 +150,14 @@
 
       <div class="w-[1px] h-5 bg-studio-800 mx-0.5 hidden sm:block"></div>
 
-      <!-- Project Selector Dropdown Trigger -->
-      <button id="btn-header-project-picker" title="Quản lý & chuyển đổi dự án" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700/80 text-xs text-zinc-200 transition max-w-[190px]">
-        <i data-lucide="folder" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
-        <span id="current-doc-name" class="truncate font-medium">Lookbook Minimalist (Dọc)</span>
+      <!-- Project Selector Dropdown Trigger (Hiển thị Tên dự án + Số lượng dự án) -->
+      <button id="btn-header-project-picker" title="Quản lý & chuyển đổi dự án" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700/80 text-xs text-zinc-200 transition max-w-[260px]">
+        <i data-lucide="folder-git-2" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
+        <span id="header-project-name" class="truncate font-medium">Album Chưa Đặt Tên</span>
+        <span id="header-project-count" title="Tổng số dự án đã lưu" class="px-1.5 py-0.2 rounded-full bg-indigo-500/20 border border-indigo-500/35 text-[10px] font-mono font-semibold text-indigo-300 shrink-0">0</span>
         <i data-lucide="chevron-down" class="w-3 h-3 text-zinc-500 shrink-0"></i>
       </button>
+      <span id="current-doc-name" class="hidden">Lookbook Minimalist (Dọc)</span>
 
       <!-- Save Status Indicator -->
       <span id="project-save-status" class="hidden lg:inline-flex items-center gap-1.5 text-[11px] text-emerald-400/90 font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 shrink-0">
@@ -190,15 +192,8 @@
       </button>
     </div>
 
-    <!-- Right: Drafts, Backup, Cache, Preview, Export -->
+    <!-- Right: Backup, Cache, Preview, Export -->
     <div class="flex items-center gap-1.5 shrink-0">
-      <button id="btn-open-drafts" title="Bản nháp chờ xuất" class="flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-studio-800 text-zinc-300 text-xs font-medium transition">
-        <i data-lucide="bookmark-check" class="w-3.5 h-3.5 text-amber-400"></i>
-        <span id="drafts-count-badge" class="text-[10px] font-mono text-amber-300">0</span>
-      </button>
-      <button id="btn-save-draft-quick" title="Lưu nháp nhanh" class="p-1.5 rounded-lg hover:bg-studio-800 text-zinc-400 hover:text-amber-300 transition">
-        <i data-lucide="file-clock" class="w-3.5 h-3.5"></i>
-      </button>
       <button id="btn-open-backup" title="Sao lưu & Khôi phục (.JSON)" class="p-1.5 rounded-lg hover:bg-studio-800 text-zinc-400 hover:text-emerald-300 transition">
         <i data-lucide="database-backup" class="w-3.5 h-3.5"></i>
       </button>
@@ -868,54 +863,6 @@
     </div>
   </div>
 
-  <!-- DRAFTS QUEUE MODAL -->
-  <div id="drafts-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-studio-900 border border-studio-700 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-      <div class="px-5 py-4 border-b border-studio-800 flex items-center justify-between gap-2 shrink-0">
-        <div class="min-w-0">
-          <h3 class="text-sm font-bold text-white flex items-center gap-2">
-            <i data-lucide="bookmark-check" class="w-4 h-4 text-amber-400 shrink-0"></i>
-            <span class="truncate">Danh Sách Bản Nháp Chờ Xuất</span>
-          </h3>
-          <p class="text-[11px] text-zinc-400 mt-0.5 truncate">Tích chọn nhiều bản nháp để xuất cùng lúc hoặc xuất toàn bộ</p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-export-all-drafts" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-zinc-200 text-xs font-semibold transition disabled:opacity-40">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span>Xuất toàn bộ</span>
-          </button>
-          <button id="btn-close-drafts" class="p-1 text-zinc-400 hover:text-white">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- Multi-Select Action Bar for Drafts -->
-      <div id="drafts-select-bar" class="hidden px-5 py-2.5 bg-studio-950/70 border-b border-studio-800 flex items-center justify-between gap-2 shrink-0">
-        <label class="flex items-center gap-2 cursor-pointer text-xs text-zinc-300 font-medium">
-          <input type="checkbox" id="chk-select-all-drafts" class="accent-indigo-500 w-4 h-4 rounded cursor-pointer" />
-          <span>Chọn tất cả</span>
-          <span id="drafts-selected-badge" class="text-[11px] text-indigo-300 font-mono">(0)</span>
-        </label>
-        <div class="flex items-center gap-1.5">
-          <button id="btn-export-selected-drafts" disabled class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-35 disabled:pointer-events-none text-white text-xs font-semibold shadow transition">
-            <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i>
-            <span id="label-export-selected-drafts">Xuất đã chọn (0)</span>
-          </button>
-          <button id="btn-delete-selected-drafts" disabled title="Xóa các bản nháp đã chọn" class="p-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 disabled:opacity-30 disabled:pointer-events-none text-rose-300 hover:text-white transition">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
-      </div>
-
-      <div id="drafts-list-container" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
-      <div class="px-5 py-3 bg-studio-950/60 border-t border-studio-800 flex items-center justify-between text-xs shrink-0">
-        <span id="drafts-summary-text" class="text-zinc-400">0 bản nháp</span>
-        <button id="btn-close-drafts-footer" class="px-4 py-1.5 rounded-xl bg-studio-800 hover:bg-studio-700 text-xs font-medium text-zinc-300">Đóng</button>
-      </div>
-    </div>
-  </div>
-
   <!-- JSON BACKUP & RESTORE MODAL -->
   <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-studio-900 border border-studio-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
@@ -930,7 +877,7 @@
       </div>
 
       <div class="p-5 space-y-4">
-        <div id="backup-stats-box" class="bg-studio-850 p-3 rounded-xl border border-studio-800 grid grid-cols-4 gap-2 text-center">
+        <div id="backup-stats-box" class="bg-studio-850 p-3 rounded-xl border border-studio-800 grid grid-cols-3 gap-2 text-center">
           <div>
             <div id="backup-stat-templates" class="text-sm font-bold text-indigo-300 font-mono">0</div>
             <div class="text-[10px] text-zinc-400">Mẫu PSD</div>
@@ -943,10 +890,6 @@
             <div id="backup-stat-projects" class="text-sm font-bold text-emerald-300 font-mono">0</div>
             <div class="text-[10px] text-zinc-400">Dự án</div>
           </div>
-          <div>
-            <div id="backup-stat-drafts" class="text-sm font-bold text-amber-300 font-mono">0</div>
-            <div class="text-[10px] text-zinc-400">Bản nháp</div>
-          </div>
         </div>
 
         <div class="bg-studio-850/70 p-3.5 rounded-xl border border-studio-800 space-y-2.5">
@@ -955,12 +898,8 @@
             <span>Lưu bản sao lưu (.JSON)</span>
           </div>
           <p class="text-[11px] text-zinc-400 leading-relaxed">
-            Đóng gói toàn bộ mẫu PSD đã tải lên, nhóm layout, bản nháp chờ xuất, font chữ tùy chỉnh, danh sách yêu thích và cài đặt thành 1 file <span class="font-mono text-zinc-200">.json</span>.
+            Đóng gói toàn bộ mẫu PSD đã tải lên, nhóm layout, dự án Album, font chữ tùy chỉnh, danh sách yêu thích và cài đặt thành 1 file <span class="font-mono text-zinc-200">.json</span>.
           </p>
-          <label class="flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer select-none pt-0.5">
-            <input type="checkbox" id="chk-backup-include-drafts" checked class="accent-emerald-500 w-3.5 h-3.5 rounded cursor-pointer" />
-            <span>Bao gồm bản nháp chờ xuất (có thể làm file nặng nếu nhiều ảnh)</span>
-          </label>
           <button id="btn-export-json-backup" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition">
             <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
             <span>Tải xuống bản sao lưu .JSON</span>
@@ -1138,7 +1077,6 @@
   <script>
     const templateStore = localforage.createInstance({ name: 'PSDStudioDB', storeName: 'templates' });
     const fontStore = localforage.createInstance({ name: 'PSDStudioDB', storeName: 'customFonts' });
-    const draftStore = localforage.createInstance({ name: 'PSDStudioDB', storeName: 'drafts' });
     const groupStore = localforage.createInstance({ name: 'PSDStudioDB', storeName: 'layoutGroups' });
     const projectStore = localforage.createInstance({ name: 'PSDStudioDB', storeName: 'projects' });
 
@@ -1150,8 +1088,6 @@
       layoutGroups: [],
       activeGroupFilter: 'ALL',
       assignTargetTemplateIds: [],
-      drafts: [],
-      selectedDraftIds: new Set(),
       activeTemplateId: null,
       activeTagFilter: 'ALL',
       frameCountFilter: 'ALL',
@@ -1775,7 +1711,7 @@
         message:
           'Bạn có chắc chắn muốn xóa toàn bộ dữ liệu cục bộ của ứng dụng?\n\n' +
           '• Toàn bộ mẫu PSD đã tải lên\n' +
-          '• Toàn bộ dự án, bản nháp chờ xuất & nhóm layout\n' +
+          '• Toàn bộ dự án Album & nhóm layout\n' +
           '• Font chữ tùy chỉnh, danh sách yêu thích & cài đặt giao diện\n\n' +
           'Ứng dụng sẽ tự tải lại về trạng thái sạch như mới.',
         confirmText: 'Xóa toàn bộ',
@@ -1788,7 +1724,6 @@
         await Promise.all([
           templateStore.clear(),
           fontStore.clear(),
-          draftStore.clear(),
           groupStore.clear(),
           projectStore.clear()
         ]);
@@ -3617,7 +3552,7 @@
     }
 
     /* ============================================================================
-     * DRAFTS QUEUE (LƯU BẢN NHÁP & XUẤT TOÀN BỘ BẢN NHÁP)
+     * CANVAS THUMBNAIL GENERATOR
      * ============================================================================ */
     function generateCanvasThumbnailDataUrl() {
       const prevZoom = state.viewportZoom;
@@ -3642,263 +3577,6 @@
       return dataUrl;
     }
 
-    async function saveCurrentDraft(customTitle = '') {
-      if (!state.canvas) return;
-      const snapshot = serializeCanvasState();
-      const filledCount = snapshot.filter(o => o.customType === 'frame' && o.photoDataUrl).length;
-      const totalFrames = snapshot.filter(o => o.customType === 'frame').length;
-      const docName = document.getElementById('current-doc-name').textContent || 'Layout';
-      const draftIndex = state.drafts.length + 1;
-      const draftName = customTitle.trim() || `Nháp #${draftIndex} — ${docName}`;
-
-      const draftObj = {
-        id: 'draft-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-        name: draftName,
-        savedAt: Date.now(),
-        templateId: state.activeTemplateId,
-        templateName: docName,
-        width: state.nativeWidth,
-        height: state.nativeHeight,
-        filledCount,
-        totalFrames,
-        thumbnail: generateCanvasThumbnailDataUrl(),
-        snapshot
-      };
-
-      state.drafts.unshift(draftObj);
-      await draftStore.setItem(draftObj.id, draftObj);
-      renderDraftsBadge();
-      renderDraftsModal();
-      showToast(`Đã lưu bản nháp "${draftName}" (${filledCount}/${totalFrames} ảnh) chờ xuất!`, 'success');
-    }
-
-    async function loadDraftToWorkspace(draftId) {
-      const draft = state.drafts.find(d => d.id === draftId);
-      if (!draft) return;
-      state.nativeWidth = draft.width || 1200;
-      state.nativeHeight = draft.height || 1600;
-      if (draft.templateId) state.activeTemplateId = draft.templateId;
-      document.getElementById('current-doc-name').textContent = draft.templateName || draft.name;
-      document.getElementById('current-doc-size').textContent = `${state.nativeWidth} × ${state.nativeHeight} px`;
-      fitCanvasToWorkspace();
-      await restoreCanvasState(draft.snapshot);
-      state.history = [draft.snapshot];
-      state.historyIndex = 0;
-      updateHistoryButtons();
-      renderTemplatesList();
-      document.getElementById('drafts-modal').classList.add('hidden');
-      showToast(`Đã mở bản nháp "${draft.name}" để tiếp tục chỉnh sửa hoặc xuất!`, 'info');
-    }
-
-    async function deleteDraft(draftId) {
-      state.selectedDraftIds.delete(draftId);
-      state.drafts = state.drafts.filter(d => d.id !== draftId);
-      await draftStore.removeItem(draftId);
-      renderDraftsBadge();
-      renderDraftsModal();
-      showToast('Đã xóa bản nháp.', 'info');
-    }
-
-    async function deleteSelectedDrafts() {
-      const ids = Array.from(state.selectedDraftIds);
-      if (ids.length === 0) return;
-      for (const id of ids) {
-        await draftStore.removeItem(id);
-        state.selectedDraftIds.delete(id);
-      }
-      state.drafts = state.drafts.filter(d => !ids.includes(d.id));
-      renderDraftsBadge();
-      renderDraftsModal();
-      showToast(`Đã xóa ${ids.length} bản nháp đã chọn.`, 'info');
-    }
-
-    async function exportDraftsBatch(draftsList) {
-      if (!draftsList || draftsList.length === 0) {
-        showToast('Chưa có bản nháp nào được chọn để xuất.', 'warning');
-        return;
-      }
-
-      document.getElementById('drafts-modal').classList.add('hidden');
-      setLoading(true, `Đang xuất 1/${draftsList.length} bản nháp...`);
-
-      const backupSnapshot = serializeCanvasState();
-      const backupW = state.nativeWidth;
-      const backupH = state.nativeHeight;
-      const backupTplId = state.activeTemplateId;
-      const backupDocName = document.getElementById('current-doc-name').textContent;
-
-      for (let i = 0; i < draftsList.length; i++) {
-        const d = draftsList[i];
-        setLoading(true, `Đang xuất ${i + 1}/${draftsList.length}: ${d.name}...`);
-
-        state.nativeWidth = d.width || 1200;
-        state.nativeHeight = d.height || 1600;
-        fitCanvasToWorkspace();
-        await restoreCanvasState(d.snapshot);
-
-        clearCanvasSelection();
-        const emptyFrames = state.canvas.getObjects().filter(o => o.customType === 'frame' && !o.linkedImage);
-        emptyFrames.forEach(f => f.set('visible', false));
-        state.canvas.requestRenderAll();
-
-        const multiplier = 1 / state.viewportZoom;
-        const dataURL = state.canvas.toDataURL({
-          format: 'jpeg',
-          quality: state.exportQuality,
-          multiplier
-        });
-
-        const safeName = (d.name || `Layout Auto ${state.exportSequence}`).replace(/[\\/:*?"<>|]+/g, '-');
-        const link = document.createElement('a');
-        link.download = `${safeName}.jpg`;
-        link.href = dataURL;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        await new Promise(r => setTimeout(r, 280));
-      }
-
-      state.nativeWidth = backupW;
-      state.nativeHeight = backupH;
-      state.activeTemplateId = backupTplId;
-      document.getElementById('current-doc-name').textContent = backupDocName;
-      document.getElementById('current-doc-size').textContent = `${backupW} × ${backupH} px`;
-      fitCanvasToWorkspace();
-      await restoreCanvasState(backupSnapshot);
-
-      setLoading(false);
-      showToast(`Đã xuất thành công ${draftsList.length} bản nháp!`, 'success');
-    }
-
-    async function exportSelectedDrafts() {
-      const selectedList = state.drafts.filter(d => state.selectedDraftIds.has(d.id)).reverse();
-      await exportDraftsBatch(selectedList);
-    }
-
-    async function exportAllDrafts() {
-      const allList = state.drafts.slice().reverse();
-      await exportDraftsBatch(allList);
-    }
-
-    function updateDraftsSelectionUI() {
-      const selectBar = document.getElementById('drafts-select-bar');
-      const chkAll = document.getElementById('chk-select-all-drafts');
-      const selBadge = document.getElementById('drafts-selected-badge');
-      const btnExpSel = document.getElementById('btn-export-selected-drafts');
-      const lblExpSel = document.getElementById('label-export-selected-drafts');
-      const btnDelSel = document.getElementById('btn-delete-selected-drafts');
-
-      // Dọn các id không còn tồn tại
-      const validIds = new Set(state.drafts.map(d => d.id));
-      Array.from(state.selectedDraftIds).forEach(id => {
-        if (!validIds.has(id)) state.selectedDraftIds.delete(id);
-      });
-
-      const total = state.drafts.length;
-      const selCount = state.selectedDraftIds.size;
-
-      if (selectBar) selectBar.classList.toggle('hidden', total === 0);
-      if (chkAll) {
-        chkAll.checked = total > 0 && selCount === total;
-        chkAll.indeterminate = selCount > 0 && selCount < total;
-      }
-      if (selBadge) selBadge.textContent = `(${selCount}/${total})`;
-      if (btnExpSel) btnExpSel.disabled = selCount === 0;
-      if (lblExpSel) lblExpSel.textContent = `Xuất đã chọn (${selCount})`;
-      if (btnDelSel) btnDelSel.disabled = selCount === 0;
-    }
-
-    function renderDraftsBadge() {
-      const badge = document.getElementById('drafts-count-badge');
-      if (badge) badge.textContent = String(state.drafts.length);
-    }
-
-    function renderDraftsModal() {
-      const container = document.getElementById('drafts-list-container');
-      const summary = document.getElementById('drafts-summary-text');
-      const exportAllBtn = document.getElementById('btn-export-all-drafts');
-      if (!container) return;
-
-      renderDraftsBadge();
-      updateDraftsSelectionUI();
-      if (summary) summary.textContent = `${state.drafts.length} bản nháp đang chờ xuất`;
-      if (exportAllBtn) exportAllBtn.disabled = state.drafts.length === 0;
-
-      if (state.drafts.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-12 text-zinc-500 space-y-2">
-            <i data-lucide="file-clock" class="w-9 h-9 mx-auto opacity-40"></i>
-            <p class="text-xs font-medium text-zinc-400">Chưa có bản nháp nào được lưu</p>
-            <p class="text-[11px]">Nhấn nút "Lưu nháp" trên thanh công cụ trên cùng để lưu phiên bản đang ghép dở.</p>
-          </div>
-        `;
-        lucide.createIcons();
-        return;
-      }
-
-      container.innerHTML = '';
-      state.drafts.forEach(d => {
-        const isChecked = state.selectedDraftIds.has(d.id);
-        const timeStr = new Date(d.savedAt).toLocaleString('vi-VN', {
-          hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit'
-        });
-        const card = document.createElement('div');
-        card.className = `flex items-center gap-3 p-2.5 rounded-xl border transition cursor-pointer ${isChecked ? 'bg-indigo-600/10 border-indigo-500/60' : 'bg-studio-850 border-studio-800 hover:border-amber-500/40'}`;
-        card.innerHTML = `
-          <input type="checkbox" ${isChecked ? 'checked' : ''} class="chk-draft-item accent-indigo-500 w-4 h-4 rounded cursor-pointer shrink-0" />
-          <div class="w-12 h-16 rounded-lg bg-studio-950 overflow-hidden shrink-0 border border-studio-800 flex items-center justify-center">
-            <img src="${d.thumbnail}" alt="${d.name}" class="w-full h-full object-contain" />
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="text-xs font-semibold text-white truncate" title="${d.name}">${d.name}</div>
-            <div class="flex flex-wrap items-center gap-1.5 text-[10px] text-zinc-400 mt-1">
-              <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-medium">${d.filledCount ?? 0}/${d.totalFrames ?? 0} ảnh</span>
-              <span>${d.width}×${d.height}</span>
-              <span>•</span>
-              <span>${timeStr}</span>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button data-load-draft="${d.id}" class="btn-load-draft px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold transition">Mở sửa</button>
-            <button data-del-draft="${d.id}" title="Xóa bản nháp" class="btn-del-draft p-1.5 rounded-lg bg-studio-800 hover:bg-rose-600 text-zinc-400 hover:text-white transition">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-        `;
-
-        const chk = card.querySelector('.chk-draft-item');
-        const toggleSelect = () => {
-          if (state.selectedDraftIds.has(d.id)) state.selectedDraftIds.delete(d.id);
-          else state.selectedDraftIds.add(d.id);
-          renderDraftsModal();
-        };
-
-        chk.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (chk.checked) state.selectedDraftIds.add(d.id);
-          else state.selectedDraftIds.delete(d.id);
-          renderDraftsModal();
-        });
-
-        card.addEventListener('click', (e) => {
-          if (e.target.closest('button') || e.target.closest('input')) return;
-          toggleSelect();
-        });
-
-        card.querySelector('.btn-load-draft').addEventListener('click', (e) => {
-          e.stopPropagation();
-          loadDraftToWorkspace(d.id);
-        });
-        card.querySelector('.btn-del-draft').addEventListener('click', (e) => {
-          e.stopPropagation();
-          deleteDraft(d.id);
-        });
-        container.appendChild(card);
-      });
-      lucide.createIcons();
-    }
-
     /* ============================================================================
      * SAO LƯU & KHÔI PHỤC TOÀN BỘ DỮ LIỆU (.JSON)
      * ============================================================================ */
@@ -3908,7 +3586,6 @@
       document.getElementById('backup-stat-groups').textContent = String(state.layoutGroups.length);
       const projStat = document.getElementById('backup-stat-projects');
       if (projStat) projStat.textContent = String(state.projects.length);
-      document.getElementById('backup-stat-drafts').textContent = String(state.drafts.length);
       document.getElementById('backup-modal').classList.remove('hidden');
       lucide.createIcons();
     }
@@ -3927,8 +3604,6 @@
     async function exportJsonBackup() {
       setLoading(true, 'Đang đóng gói bản sao lưu .JSON...');
       try {
-        const includeDrafts = document.getElementById('chk-backup-include-drafts')?.checked !== false;
-
         const userTemplates = [];
         await templateStore.iterate((val) => {
           if (val && val.id) userTemplates.push(val);
@@ -3938,8 +3613,6 @@
         await fontStore.iterate((dataUrl, fontName) => {
           customFonts.push({ name: fontName, dataUrl });
         });
-
-        const draftsToSave = includeDrafts ? state.drafts : [];
 
         // Đóng gói JSON theo từng mảnh (chunked Blob parts) để tránh lỗi RangeError: Invalid string length khi có nhiều ảnh/PSD nặng
         const parts = [];
@@ -3960,13 +3633,6 @@
         for (let i = 0; i < state.projects.length; i++) {
           if (i > 0) parts.push(',');
           parts.push(safeJsonStringify(state.projects[i]));
-        }
-        parts.push(']');
-
-        parts.push(',"drafts":[');
-        for (let i = 0; i < draftsToSave.length; i++) {
-          if (i > 0) parts.push(',');
-          parts.push(safeJsonStringify(draftsToSave[i]));
         }
         parts.push(']');
 
@@ -4006,10 +3672,10 @@
 
         const sizeMB = (blob.size / (1024 * 1024)).toFixed(1);
         document.getElementById('backup-modal').classList.add('hidden');
-        showToast(`Đã lưu bản sao lưu .JSON (${sizeMB} MB — ${userTemplates.length} mẫu PSD, ${draftsToSave.length} bản nháp)!`, 'success');
+        showToast(`Đã lưu bản sao lưu .JSON (${sizeMB} MB — ${userTemplates.length} mẫu PSD, ${state.projects.length} dự án)!`, 'success');
       } catch (err) {
         console.error('Lỗi xuất sao lưu JSON:', err);
-        showToast(`Không thể tạo file .JSON (${err?.message || 'Dữ liệu quá lớn'}). Hãy thử bỏ chọn "Bao gồm bản nháp".`, 'error');
+        showToast(`Không thể tạo file .JSON (${err?.message || 'Dữ liệu quá lớn'}).`, 'error');
       } finally {
         setLoading(false);
       }
@@ -4022,13 +3688,12 @@
         const text = await file.text();
         const data = JSON.parse(text);
 
-        if (!data || typeof data !== 'object' || (!Array.isArray(data.templates) && !Array.isArray(data.drafts) && !Array.isArray(data.layoutGroups) && !Array.isArray(data.projects))) {
+        if (!data || typeof data !== 'object' || (!Array.isArray(data.templates) && !Array.isArray(data.layoutGroups) && !Array.isArray(data.projects))) {
           throw new Error('File JSON không đúng định dạng sao lưu của PSD Studio.');
         }
 
         let restoredTemplates = 0;
         let restoredGroups = 0;
-        let restoredDrafts = 0;
 
         // 1. Khôi phục nhóm layout
         if (Array.isArray(data.layoutGroups)) {
@@ -4074,20 +3739,6 @@
           state.projects.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         }
 
-        // 3. Khôi phục bản nháp
-        if (Array.isArray(data.drafts)) {
-          for (const d of data.drafts) {
-            if (d && d.id && Array.isArray(d.snapshot)) {
-              await draftStore.setItem(d.id, d);
-              const existingIdx = state.drafts.findIndex(x => x.id === d.id);
-              if (existingIdx >= 0) state.drafts[existingIdx] = d;
-              else state.drafts.unshift(d);
-              restoredDrafts++;
-            }
-          }
-          state.drafts.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
-        }
-
         // 4. Khôi phục font chữ tùy chỉnh
         if (Array.isArray(data.customFonts)) {
           for (const f of data.customFonts) {
@@ -4108,10 +3759,10 @@
         }
 
         renderLayoutGroupsChips();
-        renderDraftsBadge();
         renderTemplatesList();
         document.getElementById('backup-modal').classList.add('hidden');
-        showToast(`Khôi phục thành công: ${restoredTemplates} mẫu PSD, ${restoredGroups} nhóm, ${restoredProjects} dự án, ${restoredDrafts} bản nháp!`, 'success');
+        updateHeaderProjectPicker();
+        showToast(`Khôi phục thành công: ${restoredTemplates} mẫu PSD, ${restoredGroups} nhóm, ${restoredProjects} dự án!`, 'success');
       } catch (err) {
         console.error('Lỗi khôi phục JSON:', err);
         showToast('File sao lưu .JSON không hợp lệ hoặc bị lỗi.', 'error');
@@ -4691,6 +4342,13 @@
     }
 
     /* ---------- PROJECT MANAGER (NEW / OPEN / SAVE / SAVE AS / AUTO SAVE) ---------- */
+    function updateHeaderProjectPicker() {
+      const nameEl = document.getElementById('header-project-name');
+      const countEl = document.getElementById('header-project-count');
+      if (nameEl) nameEl.textContent = state.currentProjectName || 'Album Chưa Đặt Tên';
+      if (countEl) countEl.textContent = String(state.projects.length);
+    }
+
     async function saveCurrentProject(asNew = false, silent = false) {
       captureActivePageState();
       const inputEl = document.getElementById('input-current-project-name');
@@ -4723,6 +4381,7 @@
       state.projects.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
       setSaveStatus('Đã lưu', false);
+      updateHeaderProjectPicker();
       renderProjectsModal();
       if (!silent) showToast(`Đã lưu dự án "${projectObj.name}" (${projectObj.pages.length} trang)!`, 'success');
     }
@@ -4741,6 +4400,7 @@
       state.activePageIndex = -1;
       await switchAlbumPage(targetIdx);
       setSaveStatus('Đã lưu', false);
+      updateHeaderProjectPicker();
       document.getElementById('projects-modal').classList.add('hidden');
       showToast(`Đã mở dự án "${proj.name}" (${proj.pages.length} trang).`, 'info');
     }
@@ -4778,6 +4438,7 @@
       await projectStore.removeItem(projectId);
       state.projects = state.projects.filter(p => p.id !== projectId);
       if (state.currentProjectId === projectId) state.currentProjectId = null;
+      updateHeaderProjectPicker();
       renderProjectsModal();
       showToast('Đã xóa dự án.', 'info');
     }
@@ -4787,6 +4448,7 @@
       const summary = document.getElementById('projects-summary-text');
       const inp = document.getElementById('input-current-project-name');
       if (inp) inp.value = state.currentProjectName;
+      updateHeaderProjectPicker();
       if (!container) return;
 
       if (summary) summary.textContent = `${state.projects.length} dự án đã lưu • Tự động lưu mỗi 45 giây`;
@@ -4973,7 +4635,7 @@
       window.PSDStudio = {
         version: '2.0.0',
         state,
-        StorageManager: { templateStore, fontStore, draftStore, groupStore, projectStore },
+        StorageManager: { templateStore, fontStore, groupStore, projectStore },
         PSDParser: { parsePsdFile },
         CanvasEngine: { initCanvasEngine, fitCanvasToWorkspace, applyViewportZoom, clearCanvasSelection, openCanvasPreview },
         LayoutLibrary: { renderTemplatesList, loadTemplateToCanvas, createLayoutGroup, assignTemplatesToGroup },
@@ -4981,7 +4643,6 @@
         LayerManager: { renderLayersPanel, moveLayerToVisualIndex, duplicateSelectedLayer },
         TextEditor: { applyTextShadowFromUI, applyTextPreset, registerCustomFont },
         AutoFillEngine: { autoFillPhotos },
-        DraftsManager: { saveCurrentDraft, loadDraftToWorkspace, exportSelectedDrafts, exportAllDrafts },
         PageManager: { initAlbumWithCurrentCanvas, switchAlbumPage, addNewAlbumPage, duplicateActiveAlbumPage, deleteAlbumPage, renderAlbumPagesStrip },
         ProjectManager: { saveCurrentProject, openProjectById, createNewProject, deleteProjectById, renderProjectsModal },
         ExportEngine: { exportFinalImage, exportWithEngineV2 },
@@ -5339,7 +5000,7 @@
           e.preventDefault();
           saveCurrentProject(false, false);
         } else if (e.key === 'Escape') {
-          const modalIds = ['preview-modal', 'export-modal', 'drafts-modal', 'projects-modal', 'backup-modal', 'group-modal', 'assign-group-modal'];
+          const modalIds = ['preview-modal', 'export-modal', 'projects-modal', 'backup-modal', 'group-modal', 'assign-group-modal'];
           let closedAny = false;
           modalIds.forEach(mid => {
             const mEl = document.getElementById(mid);
@@ -5778,30 +5439,6 @@
         pushHistory();
       });
 
-      // Drafts Queue Events (Chọn nhiều & Xuất cùng lúc)
-      document.getElementById('btn-save-draft-quick').addEventListener('click', () => saveCurrentDraft());
-      document.getElementById('btn-export-all-drafts').addEventListener('click', exportAllDrafts);
-      document.getElementById('btn-export-selected-drafts').addEventListener('click', exportSelectedDrafts);
-      document.getElementById('btn-delete-selected-drafts').addEventListener('click', deleteSelectedDrafts);
-      document.getElementById('chk-select-all-drafts').addEventListener('change', (e) => {
-        if (e.target.checked) {
-          state.drafts.forEach(d => state.selectedDraftIds.add(d.id));
-        } else {
-          state.selectedDraftIds.clear();
-        }
-        renderDraftsModal();
-      });
-      document.getElementById('btn-open-drafts').addEventListener('click', () => {
-        renderDraftsModal();
-        document.getElementById('drafts-modal').classList.remove('hidden');
-      });
-      document.getElementById('btn-close-drafts').addEventListener('click', () => {
-        document.getElementById('drafts-modal').classList.add('hidden');
-      });
-      document.getElementById('btn-close-drafts-footer').addEventListener('click', () => {
-        document.getElementById('drafts-modal').classList.add('hidden');
-      });
-
       // JSON Backup & Restore Events
       document.getElementById('btn-open-backup').addEventListener('click', openBackupModal);
       document.getElementById('btn-close-backup').addEventListener('click', () => {
@@ -5926,12 +5563,6 @@
       });
       state.layoutGroups = savedGroups;
 
-      const savedDrafts = [];
-      await draftStore.iterate((val) => {
-        if (val && val.id) savedDrafts.push(val);
-      });
-      state.drafts = savedDrafts.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
-
       state.templates = [...savedTemplates, ...builtIn];
       renderLayoutGroupsChips();
       renderDraftsBadge();
@@ -5945,6 +5576,7 @@
         if (val && val.id) savedProjects.push(val);
       });
       state.projects = savedProjects.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      updateHeaderProjectPicker();
 
       const lastProjId = localStorage.getItem('psd_studio_last_project_id');
       if (lastProjId && state.projects.some(p => p.id === lastProjId)) {
