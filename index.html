@@ -215,9 +215,9 @@
         <i data-lucide="type" class="w-3.5 h-3.5 text-indigo-400"></i>
         <span>Thêm Chữ</span>
       </button>
-      <button id="btn-reset-frame-positions" title="Hoàn vị trí ban đầu của các khung nhưng vẫn giữ ảnh đã thêm và các thay đổi khác" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-emerald-200 hover:bg-emerald-500/15 border border-transparent hover:border-emerald-500/30 transition">
+      <button id="btn-reset-layout" title="Khôi phục toàn bộ layout hiện tại về trạng thái mặc định ban đầu" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-emerald-200 hover:bg-emerald-500/15 border border-transparent hover:border-emerald-500/30 transition">
         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-emerald-400"></i>
-        <span>Hoàn vị trí khung</span>
+        <span>Reset Layout</span>
       </button>
       <button id="btn-autofill-top" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/30 border border-indigo-500/30 transition">
         <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
@@ -225,8 +225,16 @@
       </button>
     </div>
 
-    <!-- Right Drafts & Export -->
+    <!-- Right Drafts, Clear Cache & Export -->
     <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-open-backup" title="Lưu hoặc khôi phục bản sao lưu toàn bộ dữ liệu (.JSON)" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-600/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition">
+        <i data-lucide="database-backup" class="w-3.5 h-3.5 text-emerald-400"></i>
+        <span class="hidden xl:inline">Sao lưu .JSON</span>
+      </button>
+      <button id="btn-clear-app-cache" title="Xóa hoàn toàn dữ liệu & cache ứng dụng (IndexedDB, LocalStorage)" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-600/25 border border-rose-500/30 text-rose-300 text-xs font-semibold transition">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-400"></i>
+        <span class="hidden xl:inline">Xóa Cache</span>
+      </button>
       <button id="btn-open-drafts" class="relative flex items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-700 text-zinc-200 text-xs font-semibold transition">
         <i data-lucide="bookmark-check" class="w-4 h-4 text-amber-400"></i>
         <span>Bản nháp</span>
@@ -893,22 +901,106 @@
             <i data-lucide="bookmark-check" class="w-4 h-4 text-amber-400 shrink-0"></i>
             <span class="truncate">Danh Sách Bản Nháp Chờ Xuất</span>
           </h3>
-          <p class="text-[11px] text-zinc-400 mt-0.5 truncate">Mở lại bản nháp để sửa tiếp hoặc xuất hàng loạt toàn bộ bản nháp</p>
+          <p class="text-[11px] text-zinc-400 mt-0.5 truncate">Tích chọn nhiều bản nháp để xuất cùng lúc hoặc xuất toàn bộ</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-export-all-drafts" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow transition disabled:opacity-40">
+          <button id="btn-export-all-drafts" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-zinc-200 text-xs font-semibold transition disabled:opacity-40">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span>Xuất toàn bộ bản nháp</span>
+            <span>Xuất toàn bộ</span>
           </button>
           <button id="btn-close-drafts" class="p-1 text-zinc-400 hover:text-white">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
       </div>
+
+      <!-- Multi-Select Action Bar for Drafts -->
+      <div id="drafts-select-bar" class="hidden px-5 py-2.5 bg-studio-950/70 border-b border-studio-800 flex items-center justify-between gap-2 shrink-0">
+        <label class="flex items-center gap-2 cursor-pointer text-xs text-zinc-300 font-medium">
+          <input type="checkbox" id="chk-select-all-drafts" class="accent-indigo-500 w-4 h-4 rounded cursor-pointer" />
+          <span>Chọn tất cả</span>
+          <span id="drafts-selected-badge" class="text-[11px] text-indigo-300 font-mono">(0)</span>
+        </label>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-export-selected-drafts" disabled class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-35 disabled:pointer-events-none text-white text-xs font-semibold shadow transition">
+            <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i>
+            <span id="label-export-selected-drafts">Xuất đã chọn (0)</span>
+          </button>
+          <button id="btn-delete-selected-drafts" disabled title="Xóa các bản nháp đã chọn" class="p-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 disabled:opacity-30 disabled:pointer-events-none text-rose-300 hover:text-white transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
       <div id="drafts-list-container" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
       <div class="px-5 py-3 bg-studio-950/60 border-t border-studio-800 flex items-center justify-between text-xs shrink-0">
         <span id="drafts-summary-text" class="text-zinc-400">0 bản nháp</span>
         <button id="btn-close-drafts-footer" class="px-4 py-1.5 rounded-xl bg-studio-800 hover:bg-studio-700 text-xs font-medium text-zinc-300">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JSON BACKUP & RESTORE MODAL -->
+  <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-900 border border-studio-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-studio-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="database-backup" class="w-4 h-4 text-emerald-400"></i>
+          <span>Sao Lưu & Khôi Phục (.JSON)</span>
+        </h3>
+        <button id="btn-close-backup" class="text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div id="backup-stats-box" class="bg-studio-850 p-3 rounded-xl border border-studio-800 grid grid-cols-3 gap-2 text-center">
+          <div>
+            <div id="backup-stat-templates" class="text-sm font-bold text-indigo-300 font-mono">0</div>
+            <div class="text-[10px] text-zinc-400">Mẫu PSD</div>
+          </div>
+          <div>
+            <div id="backup-stat-groups" class="text-sm font-bold text-purple-300 font-mono">0</div>
+            <div class="text-[10px] text-zinc-400">Nhóm Layout</div>
+          </div>
+          <div>
+            <div id="backup-stat-drafts" class="text-sm font-bold text-amber-300 font-mono">0</div>
+            <div class="text-[10px] text-zinc-400">Bản nháp</div>
+          </div>
+        </div>
+
+        <div class="bg-studio-850/70 p-3.5 rounded-xl border border-studio-800 space-y-2.5">
+          <div class="text-xs font-semibold text-white flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Lưu bản sao lưu (.JSON)</span>
+          </div>
+          <p class="text-[11px] text-zinc-400 leading-relaxed">
+            Đóng gói toàn bộ mẫu PSD đã tải lên, nhóm layout, bản nháp chờ xuất, font chữ tùy chỉnh, danh sách yêu thích và cài đặt thành 1 file <span class="font-mono text-zinc-200">.json</span>.
+          </p>
+          <button id="btn-export-json-backup" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+            <span>Tải xuống bản sao lưu .JSON</span>
+          </button>
+        </div>
+
+        <div class="bg-studio-850/70 p-3.5 rounded-xl border border-studio-800 space-y-2.5">
+          <div class="text-xs font-semibold text-white flex items-center gap-1.5">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-indigo-400"></i>
+            <span>Khôi phục từ file sao lưu (.JSON)</span>
+          </div>
+          <p class="text-[11px] text-zinc-400 leading-relaxed">
+            Nạp lại dữ liệu từ file <span class="font-mono text-zinc-200">.json</span> đã sao lưu trước đó (hợp nhất vào thư viện hiện có, không làm mất dữ liệu đang dùng).
+          </p>
+          <label class="w-full py-2 px-3 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-200 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition">
+            <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+            <span>Chọn file sao lưu .JSON để khôi phục</span>
+            <input type="file" id="input-import-json-backup" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-studio-950/60 border-t border-studio-800 flex justify-end">
+        <button id="btn-close-backup-footer" class="px-4 py-1.5 rounded-xl bg-studio-800 hover:bg-studio-700 text-xs font-medium text-zinc-300">Đóng</button>
       </div>
     </div>
   </div>
@@ -979,6 +1071,7 @@
       activeGroupFilter: 'ALL',
       assignTargetTemplateIds: [],
       drafts: [],
+      selectedDraftIds: new Set(),
       activeTemplateId: null,
       activeTagFilter: 'ALL',
       frameCountFilter: 'ALL',
@@ -1415,65 +1508,80 @@
     }
 
     /**
-     * Hoàn vị trí & kích thước ban đầu của các khung trong template đang mở,
-     * nhưng vẫn giữ nguyên ảnh đã thêm bên trong khung, vị trí/zoom ảnh và mọi thay đổi khác.
+     * Khôi phục toàn bộ layout đang mở về trạng thái mặc định ban đầu của mẫu.
      */
-    function resetFramePositionsKeepPhotosAndEdits() {
-      if (!state.canvas) return;
+    async function resetActiveLayoutToDefault() {
       const tpl = state.templates.find(t => t.id === state.activeTemplateId);
-      const frames = state.canvas.getObjects().filter(o => o.customType === 'frame');
-
-      if (frames.length === 0) {
-        showToast('Layout hiện tại không có khung ảnh nào.', 'warning');
+      if (!tpl) {
+        showToast('Không tìm thấy mẫu layout gốc để khôi phục.', 'warning');
         return;
       }
 
-      let resetCount = 0;
-      frames.forEach((frame, idx) => {
-        const origLayer =
-          (tpl && tpl.layers && tpl.layers.find(l => l.type === 'frame' && l.id === frame.customId)) ||
-          (tpl && tpl.layers && tpl.layers.filter(l => l.type === 'frame')[idx]);
+      const confirmed = confirm(`Reset toàn bộ "${tpl.name}" về trạng thái mặc định ban đầu? Mọi ảnh và chỉnh sửa chưa lưu nháp trên trang này sẽ bị xóa.`);
+      if (!confirmed) return;
 
-        if (!origLayer) return;
+      if (state.innerPanMode) toggleInnerPanMode(false);
+      if (state.workspacePanMode) toggleWorkspacePanMode(false);
 
-        // Đặt khung về vị trí, kích thước và góc xoay ban đầu
-        frame.set({
-          left: origLayer.left,
-          top: origLayer.top,
-          width: origLayer.width,
-          height: origLayer.height,
-          scaleX: 1,
-          scaleY: 1,
-          angle: 0
-        });
-        frame.setCoords();
-
-        // Cập nhật clipPath của ảnh bên trong khung theo khung gốc mà giữ nguyên vị trí/zoom/bộ lọc của ảnh
-        if (frame.linkedImage && frame.linkedImage.clipPath) {
-          frame.linkedImage.clipPath.set({
-            left: frame.left,
-            top: frame.top,
-            width: frame.width,
-            height: frame.height,
-            angle: 0
-          });
-          frame.linkedImage.clipPath.setCoords();
-          frame.linkedImage.dirty = true;
+      // Nếu là mẫu dựng sẵn, nạp lại bản gốc sạch từ createMockTemplates()
+      if (tpl.isBuiltIn) {
+        const freshBuiltIn = createMockTemplates().find(b => b.id === tpl.id);
+        if (freshBuiltIn) {
+          tpl.layers = freshBuiltIn.layers;
+          tpl.tags = freshBuiltIn.tags;
         }
-        frame._lastLeft = frame.left;
-        frame._lastTop = frame.top;
-        resetCount++;
-      });
+      }
 
-      if (resetCount > 0) {
-        if (state.innerPanMode) syncGhostPreview(state.selectedObject);
-        state.canvas.requestRenderAll();
-        updateInspectorUI();
-        renderLayersPanel();
-        pushHistory();
-        showToast(`Đã hoàn vị trí ban đầu cho ${resetCount} khung (giữ nguyên ảnh & các chỉnh sửa khác)!`, 'success');
-      } else {
-        showToast('Không tìm thấy tọa độ gốc của khung trong mẫu này.', 'warning');
+      await loadTemplateToCanvas(tpl);
+      showToast(`Đã reset "${tpl.name}" về layout mặc định ban đầu!`, 'success');
+    }
+
+    /**
+     * Xóa hoàn toàn cache & dữ liệu cục bộ của ứng dụng (IndexedDB + LocalStorage + Cache Storage)
+     */
+    async function clearAllAppCache() {
+      const confirmed = confirm(
+        'Bạn có chắc chắn muốn XÓA HOÀN TOÀN cache và dữ liệu ứng dụng?\n\n' +
+        '• Toàn bộ mẫu PSD đã tải lên\n' +
+        '• Toàn bộ bản nháp chờ xuất & nhóm layout\n' +
+        '• Font chữ tùy chỉnh, danh sách yêu thích & cài đặt giao diện\n\n' +
+        'Ứng dụng sẽ tự tải lại về trạng thái sạch như mới.'
+      );
+      if (!confirmed) return;
+
+      setLoading(true, 'Đang xóa toàn bộ cache và dữ liệu ứng dụng...');
+      try {
+        await Promise.all([
+          templateStore.clear(),
+          fontStore.clear(),
+          draftStore.clear(),
+          groupStore.clear()
+        ]);
+
+        // Xóa các key cấu hình trong localStorage
+        const keysToRemove = [
+          'psd_studio_fav_templates',
+          'psd_studio_export_seq',
+          'psd_studio_left_w',
+          'psd_studio_right_w',
+          'psd_studio_layers_h'
+        ];
+        keysToRemove.forEach(k => localStorage.removeItem(k));
+
+        // Xóa Cache Storage của trình duyệt nếu có
+        if ('caches' in window) {
+          const cacheNames = await caches.keys();
+          await Promise.all(cacheNames.map(name => caches.delete(name)));
+        }
+
+        showToast('Đã xóa hoàn toàn cache ứng dụng! Đang tải lại...', 'success');
+        setTimeout(() => {
+          window.location.reload();
+        }, 600);
+      } catch (err) {
+        console.error('Lỗi khi xóa cache:', err);
+        setLoading(false);
+        showToast('Có lỗi xảy ra khi xóa cache ứng dụng.', 'error');
       }
     }
 
@@ -3214,6 +3322,7 @@
     }
 
     async function deleteDraft(draftId) {
+      state.selectedDraftIds.delete(draftId);
       state.drafts = state.drafts.filter(d => d.id !== draftId);
       await draftStore.removeItem(draftId);
       renderDraftsBadge();
@@ -3221,14 +3330,27 @@
       showToast('Đã xóa bản nháp.', 'info');
     }
 
-    async function exportAllDrafts() {
-      if (state.drafts.length === 0) {
-        showToast('Chưa có bản nháp nào để xuất.', 'warning');
+    async function deleteSelectedDrafts() {
+      const ids = Array.from(state.selectedDraftIds);
+      if (ids.length === 0) return;
+      for (const id of ids) {
+        await draftStore.removeItem(id);
+        state.selectedDraftIds.delete(id);
+      }
+      state.drafts = state.drafts.filter(d => !ids.includes(d.id));
+      renderDraftsBadge();
+      renderDraftsModal();
+      showToast(`Đã xóa ${ids.length} bản nháp đã chọn.`, 'info');
+    }
+
+    async function exportDraftsBatch(draftsList) {
+      if (!draftsList || draftsList.length === 0) {
+        showToast('Chưa có bản nháp nào được chọn để xuất.', 'warning');
         return;
       }
 
       document.getElementById('drafts-modal').classList.add('hidden');
-      setLoading(true, `Đang xuất 1/${state.drafts.length} bản nháp...`);
+      setLoading(true, `Đang xuất 1/${draftsList.length} bản nháp...`);
 
       const backupSnapshot = serializeCanvasState();
       const backupW = state.nativeWidth;
@@ -3236,11 +3358,9 @@
       const backupTplId = state.activeTemplateId;
       const backupDocName = document.getElementById('current-doc-name').textContent;
 
-      const draftsToExport = state.drafts.slice().reverse();
-
-      for (let i = 0; i < draftsToExport.length; i++) {
-        const d = draftsToExport[i];
-        setLoading(true, `Đang xuất ${i + 1}/${draftsToExport.length}: ${d.name}...`);
+      for (let i = 0; i < draftsList.length; i++) {
+        const d = draftsList[i];
+        setLoading(true, `Đang xuất ${i + 1}/${draftsList.length}: ${d.name}...`);
 
         state.nativeWidth = d.width || 1200;
         state.nativeHeight = d.height || 1600;
@@ -3267,7 +3387,7 @@
         link.click();
         document.body.removeChild(link);
 
-        await new Promise(r => setTimeout(r, 260));
+        await new Promise(r => setTimeout(r, 280));
       }
 
       state.nativeWidth = backupW;
@@ -3279,7 +3399,45 @@
       await restoreCanvasState(backupSnapshot);
 
       setLoading(false);
-      showToast(`Đã xuất thành công toàn bộ ${draftsToExport.length} bản nháp!`, 'success');
+      showToast(`Đã xuất thành công ${draftsList.length} bản nháp!`, 'success');
+    }
+
+    async function exportSelectedDrafts() {
+      const selectedList = state.drafts.filter(d => state.selectedDraftIds.has(d.id)).reverse();
+      await exportDraftsBatch(selectedList);
+    }
+
+    async function exportAllDrafts() {
+      const allList = state.drafts.slice().reverse();
+      await exportDraftsBatch(allList);
+    }
+
+    function updateDraftsSelectionUI() {
+      const selectBar = document.getElementById('drafts-select-bar');
+      const chkAll = document.getElementById('chk-select-all-drafts');
+      const selBadge = document.getElementById('drafts-selected-badge');
+      const btnExpSel = document.getElementById('btn-export-selected-drafts');
+      const lblExpSel = document.getElementById('label-export-selected-drafts');
+      const btnDelSel = document.getElementById('btn-delete-selected-drafts');
+
+      // Dọn các id không còn tồn tại
+      const validIds = new Set(state.drafts.map(d => d.id));
+      Array.from(state.selectedDraftIds).forEach(id => {
+        if (!validIds.has(id)) state.selectedDraftIds.delete(id);
+      });
+
+      const total = state.drafts.length;
+      const selCount = state.selectedDraftIds.size;
+
+      if (selectBar) selectBar.classList.toggle('hidden', total === 0);
+      if (chkAll) {
+        chkAll.checked = total > 0 && selCount === total;
+        chkAll.indeterminate = selCount > 0 && selCount < total;
+      }
+      if (selBadge) selBadge.textContent = `(${selCount}/${total})`;
+      if (btnExpSel) btnExpSel.disabled = selCount === 0;
+      if (lblExpSel) lblExpSel.textContent = `Xuất đã chọn (${selCount})`;
+      if (btnDelSel) btnDelSel.disabled = selCount === 0;
     }
 
     function renderDraftsBadge() {
@@ -3294,6 +3452,7 @@
       if (!container) return;
 
       renderDraftsBadge();
+      updateDraftsSelectionUI();
       if (summary) summary.textContent = `${state.drafts.length} bản nháp đang chờ xuất`;
       if (exportAllBtn) exportAllBtn.disabled = state.drafts.length === 0;
 
@@ -3311,12 +3470,14 @@
 
       container.innerHTML = '';
       state.drafts.forEach(d => {
+        const isChecked = state.selectedDraftIds.has(d.id);
         const timeStr = new Date(d.savedAt).toLocaleString('vi-VN', {
           hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit'
         });
         const card = document.createElement('div');
-        card.className = 'flex items-center gap-3 p-2.5 rounded-xl bg-studio-850 border border-studio-800 hover:border-amber-500/40 transition';
+        card.className = `flex items-center gap-3 p-2.5 rounded-xl border transition cursor-pointer ${isChecked ? 'bg-indigo-600/10 border-indigo-500/60' : 'bg-studio-850 border-studio-800 hover:border-amber-500/40'}`;
         card.innerHTML = `
+          <input type="checkbox" ${isChecked ? 'checked' : ''} class="chk-draft-item accent-indigo-500 w-4 h-4 rounded cursor-pointer shrink-0" />
           <div class="w-12 h-16 rounded-lg bg-studio-950 overflow-hidden shrink-0 border border-studio-800 flex items-center justify-center">
             <img src="${d.thumbnail}" alt="${d.name}" class="w-full h-full object-contain" />
           </div>
@@ -3336,11 +3497,194 @@
             </button>
           </div>
         `;
-        card.querySelector('.btn-load-draft').addEventListener('click', () => loadDraftToWorkspace(d.id));
-        card.querySelector('.btn-del-draft').addEventListener('click', () => deleteDraft(d.id));
+
+        const chk = card.querySelector('.chk-draft-item');
+        const toggleSelect = () => {
+          if (state.selectedDraftIds.has(d.id)) state.selectedDraftIds.delete(d.id);
+          else state.selectedDraftIds.add(d.id);
+          renderDraftsModal();
+        };
+
+        chk.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (chk.checked) state.selectedDraftIds.add(d.id);
+          else state.selectedDraftIds.delete(d.id);
+          renderDraftsModal();
+        });
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('button') || e.target.closest('input')) return;
+          toggleSelect();
+        });
+
+        card.querySelector('.btn-load-draft').addEventListener('click', (e) => {
+          e.stopPropagation();
+          loadDraftToWorkspace(d.id);
+        });
+        card.querySelector('.btn-del-draft').addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteDraft(d.id);
+        });
         container.appendChild(card);
       });
       lucide.createIcons();
+    }
+
+    /* ============================================================================
+     * SAO LƯU & KHÔI PHỤC TOÀN BỘ DỮ LIỆU (.JSON)
+     * ============================================================================ */
+    function openBackupModal() {
+      const userTemplatesCount = state.templates.filter(t => !t.isBuiltIn).length;
+      document.getElementById('backup-stat-templates').textContent = String(userTemplatesCount);
+      document.getElementById('backup-stat-groups').textContent = String(state.layoutGroups.length);
+      document.getElementById('backup-stat-drafts').textContent = String(state.drafts.length);
+      document.getElementById('backup-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    async function exportJsonBackup() {
+      setLoading(true, 'Đang đóng gói bản sao lưu .JSON...');
+      try {
+        const userTemplates = [];
+        await templateStore.iterate((val) => {
+          if (val && val.id) userTemplates.push(val);
+        });
+
+        const customFonts = [];
+        await fontStore.iterate((dataUrl, fontName) => {
+          customFonts.push({ name: fontName, dataUrl });
+        });
+
+        const backupPayload = {
+          app: 'PSD Auto-Collage Studio',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          templates: userTemplates,
+          layoutGroups: state.layoutGroups,
+          drafts: state.drafts,
+          customFonts,
+          favorites: Array.from(state.favoriteTemplateIds),
+          settings: {
+            exportSequence: state.exportSequence,
+            leftW: localStorage.getItem('psd_studio_left_w'),
+            rightW: localStorage.getItem('psd_studio_right_w'),
+            layersH: localStorage.getItem('psd_studio_layers_h')
+          }
+        };
+
+        const jsonStr = JSON.stringify(backupPayload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+
+        const now = new Date();
+        const pad2 = n => String(n).padStart(2, '0');
+        const stamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-${pad2(now.getHours())}${pad2(now.getMinutes())}`;
+        const link = document.createElement('a');
+        link.download = `psd-studio-backup-${stamp}.json`;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        document.getElementById('backup-modal').classList.add('hidden');
+        showToast(`Đã lưu bản sao lưu .JSON (${userTemplates.length} mẫu PSD, ${state.drafts.length} bản nháp, ${state.layoutGroups.length} nhóm)!`, 'success');
+      } catch (err) {
+        console.error('Lỗi xuất sao lưu JSON:', err);
+        showToast('Không thể tạo file sao lưu .JSON.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function importJsonBackup(file) {
+      if (!file) return;
+      setLoading(true, 'Đang đọc và khôi phục bản sao lưu .JSON...');
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+
+        if (!data || typeof data !== 'object' || (!Array.isArray(data.templates) && !Array.isArray(data.drafts) && !Array.isArray(data.layoutGroups))) {
+          throw new Error('File JSON không đúng định dạng sao lưu của PSD Studio.');
+        }
+
+        let restoredTemplates = 0;
+        let restoredGroups = 0;
+        let restoredDrafts = 0;
+
+        // 1. Khôi phục nhóm layout
+        if (Array.isArray(data.layoutGroups)) {
+          const existingGroupIds = new Set(state.layoutGroups.map(g => g.id));
+          for (const g of data.layoutGroups) {
+            if (g && g.id && g.name) {
+              await groupStore.setItem(g.id, g);
+              if (!existingGroupIds.has(g.id)) {
+                state.layoutGroups.push(g);
+                existingGroupIds.add(g.id);
+              }
+              restoredGroups++;
+            }
+          }
+        }
+
+        // 2. Khôi phục mẫu PSD
+        if (Array.isArray(data.templates)) {
+          for (const tpl of data.templates) {
+            if (tpl && tpl.id && Array.isArray(tpl.layers)) {
+              tpl.isBuiltIn = false;
+              await templateStore.setItem(tpl.id, tpl);
+              const existingIdx = state.templates.findIndex(t => t.id === tpl.id);
+              if (existingIdx >= 0) state.templates[existingIdx] = tpl;
+              else state.templates.unshift(tpl);
+              restoredTemplates++;
+            }
+          }
+        }
+
+        // 3. Khôi phục bản nháp
+        if (Array.isArray(data.drafts)) {
+          for (const d of data.drafts) {
+            if (d && d.id && Array.isArray(d.snapshot)) {
+              await draftStore.setItem(d.id, d);
+              const existingIdx = state.drafts.findIndex(x => x.id === d.id);
+              if (existingIdx >= 0) state.drafts[existingIdx] = d;
+              else state.drafts.unshift(d);
+              restoredDrafts++;
+            }
+          }
+          state.drafts.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+        }
+
+        // 4. Khôi phục font chữ tùy chỉnh
+        if (Array.isArray(data.customFonts)) {
+          for (const f of data.customFonts) {
+            if (f && f.name && f.dataUrl) {
+              await registerCustomFont(f.name, f.dataUrl, true);
+            }
+          }
+        }
+
+        // 5. Khôi phục danh sách yêu thích & cài đặt
+        if (Array.isArray(data.favorites)) {
+          data.favorites.forEach(id => state.favoriteTemplateIds.add(id));
+          saveFavoritesStorage();
+        }
+        if (data.settings && Number(data.settings.exportSequence) > state.exportSequence) {
+          state.exportSequence = Number(data.settings.exportSequence);
+          localStorage.setItem('psd_studio_export_seq', String(state.exportSequence));
+        }
+
+        renderLayoutGroupsChips();
+        renderDraftsBadge();
+        renderTemplatesList();
+        document.getElementById('backup-modal').classList.add('hidden');
+        showToast(`Khôi phục thành công: ${restoredTemplates} mẫu PSD, ${restoredGroups} nhóm, ${restoredDrafts} bản nháp!`, 'success');
+      } catch (err) {
+        console.error('Lỗi khôi phục JSON:', err);
+        showToast('File sao lưu .JSON không hợp lệ hoặc bị lỗi.', 'error');
+      } finally {
+        setLoading(false);
+      }
     }
 
     /* ============================================================================
@@ -3696,8 +4040,11 @@
         photosInput.value = '';
       });
 
-      // Hoàn vị trí ban đầu của các khung nhưng giữ nguyên ảnh và các thay đổi khác
-      document.getElementById('btn-reset-frame-positions').addEventListener('click', resetFramePositionsKeepPhotosAndEdits);
+      // Reset toàn bộ layout hiện tại về mặc định ban đầu
+      document.getElementById('btn-reset-layout').addEventListener('click', resetActiveLayoutToDefault);
+
+      // Xóa hoàn toàn cache & dữ liệu ứng dụng
+      document.getElementById('btn-clear-app-cache').addEventListener('click', clearAllAppCache);
 
       document.getElementById('btn-autofill-top').addEventListener('click', autoFillPhotos);
       document.getElementById('btn-autofill-sidebar').addEventListener('click', autoFillPhotos);
@@ -4206,9 +4553,19 @@
         pushHistory();
       });
 
-      // Drafts Queue Events
+      // Drafts Queue Events (Chọn nhiều & Xuất cùng lúc)
       document.getElementById('btn-save-draft-quick').addEventListener('click', () => saveCurrentDraft());
       document.getElementById('btn-export-all-drafts').addEventListener('click', exportAllDrafts);
+      document.getElementById('btn-export-selected-drafts').addEventListener('click', exportSelectedDrafts);
+      document.getElementById('btn-delete-selected-drafts').addEventListener('click', deleteSelectedDrafts);
+      document.getElementById('chk-select-all-drafts').addEventListener('change', (e) => {
+        if (e.target.checked) {
+          state.drafts.forEach(d => state.selectedDraftIds.add(d.id));
+        } else {
+          state.selectedDraftIds.clear();
+        }
+        renderDraftsModal();
+      });
       document.getElementById('btn-open-drafts').addEventListener('click', () => {
         renderDraftsModal();
         document.getElementById('drafts-modal').classList.remove('hidden');
@@ -4218,6 +4575,21 @@
       });
       document.getElementById('btn-close-drafts-footer').addEventListener('click', () => {
         document.getElementById('drafts-modal').classList.add('hidden');
+      });
+
+      // JSON Backup & Restore Events
+      document.getElementById('btn-open-backup').addEventListener('click', openBackupModal);
+      document.getElementById('btn-close-backup').addEventListener('click', () => {
+        document.getElementById('backup-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-close-backup-footer').addEventListener('click', () => {
+        document.getElementById('backup-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-export-json-backup').addEventListener('click', exportJsonBackup);
+      document.getElementById('input-import-json-backup').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (file) await importJsonBackup(file);
+        e.target.value = '';
       });
 
       // Layout Groups Events
