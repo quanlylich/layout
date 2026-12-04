@@ -737,45 +737,49 @@
     </aside>
   </div>
 
-  <!-- BOTTOM BAR: QUẢN LÝ TRANG + ALBUM STRIP + ZOOM & XUẤT TOÀN BỘ (CONCEPT LAYOUT) -->
-  <footer id="album-page-manager" class="h-[96px] bg-studio-900 border-t border-studio-800 flex items-center shrink-0 z-20">
-    <!-- Left Controls: Quản lý trang -->
-    <div class="w-[260px] h-full px-3.5 py-2 border-r border-studio-800 flex flex-col justify-between shrink-0 hidden md:flex">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-semibold text-white">Quản lý trang (<span id="album-page-count">1</span>)</span>
-        <span id="album-selected-pages-badge" class="hidden text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 font-mono">0</span>
+  <!-- BOTTOM BAR: QUẢN LÝ TRANG (DỒN ĐIỀU KHIỂN SANG TRÁI) + DẢI TRANG ALBUM RỘNG RÃI -->
+  <footer id="album-page-manager" class="h-[100px] bg-studio-900 border-t border-studio-800 flex items-center shrink-0 z-20">
+    <!-- Left Unified Control Dock: Quản lý trang + Thu phóng + Thêm/Nhân bản/Xuất toàn bộ -->
+    <div class="w-[348px] max-w-[46vw] h-full px-3 py-2 border-r border-studio-800 flex flex-col justify-between gap-1.5 shrink-0 bg-studio-950/35">
+      <!-- Row 1: Title + Zoom Controls + Fullscreen -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-xs font-semibold text-white truncate">Trang (<span id="album-page-count">1</span>)</span>
+          <span id="album-selected-pages-badge" class="hidden text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 font-mono shrink-0">0</span>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <div class="flex items-center gap-0.5 bg-studio-850 border border-studio-700/80 rounded-lg px-1 py-0.5">
+            <button id="btn-zoom-out" title="Thu nhỏ" class="p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-white transition"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></button>
+            <button id="zoom-level-text" title="Đặt về 100%" class="text-[11px] font-mono text-zinc-200 min-w-[38px] text-center hover:text-indigo-300 transition">100%</button>
+            <button id="btn-zoom-in" title="Phóng to" class="p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-white transition"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-zoom-fit" title="Vừa khung (Phím 0)" class="p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-white transition"><i data-lucide="maximize-2" class="w-3 h-3"></i></button>
+          </div>
+          <button id="btn-toggle-fullscreen" title="Toàn màn hình" class="p-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700/80 text-zinc-300 hover:text-white transition hidden sm:flex">
+            <i data-lucide="expand" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button id="btn-page-add" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[11px] font-medium text-zinc-200 transition">
-          <i data-lucide="plus" class="w-3 h-3 text-indigo-400"></i>
-          <span>Thêm trang</span>
+
+      <!-- Row 2: Thêm trang + Nhân bản + Xuất toàn bộ -->
+      <div class="grid grid-cols-3 gap-1.5">
+        <button id="btn-page-add" title="Tạo trang mới" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[11px] font-medium text-zinc-200 transition">
+          <i data-lucide="plus" class="w-3 h-3 text-indigo-400 shrink-0"></i>
+          <span class="truncate">Thêm trang</span>
         </button>
-        <button id="btn-page-duplicate" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[11px] font-medium text-zinc-300 transition">
-          <i data-lucide="copy" class="w-3 h-3"></i>
-          <span>Nhân bản</span>
+        <button id="btn-page-duplicate" title="Nhân bản trang hiện tại" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[11px] font-medium text-zinc-300 transition">
+          <i data-lucide="copy" class="w-3 h-3 shrink-0"></i>
+          <span class="truncate">Nhân bản</span>
+        </button>
+        <button id="btn-page-export-album" title="Xuất toàn bộ hoặc các trang đã chọn" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white text-[11px] font-semibold shadow-md shadow-indigo-600/25 transition">
+          <i data-lucide="download" class="w-3 h-3 shrink-0"></i>
+          <span class="truncate">Xuất toàn bộ</span>
         </button>
       </div>
     </div>
 
-    <!-- Center: Horizontal Album Pages Strip -->
+    <!-- Right/Main Area: Full-width Horizontal Album Pages Strip -->
     <div id="album-pages-strip" class="flex-1 flex items-center gap-2.5 overflow-x-auto h-full px-3 py-1.5"></div>
-
-    <!-- Right: Zoom Controls + Fullscreen + Xuất toàn bộ -->
-    <div class="h-full px-3.5 border-l border-studio-800 flex items-center gap-2 shrink-0">
-      <div class="flex items-center gap-1 bg-studio-850 border border-studio-700/80 rounded-lg px-1.5 py-1">
-        <button id="btn-zoom-out" title="Thu nhỏ" class="p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-white"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></button>
-        <button id="zoom-level-text" title="Đặt về 100%" class="text-xs font-mono text-zinc-200 min-w-[42px] text-center hover:text-indigo-300">100%</button>
-        <button id="btn-zoom-in" title="Phóng to" class="p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-white"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
-        <button id="btn-zoom-fit" title="Vừa khung (Phím 0)" class="p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-white"><i data-lucide="maximize-2" class="w-3 h-3"></i></button>
-      </div>
-      <button id="btn-toggle-fullscreen" title="Toàn màn hình" class="p-2 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700/80 text-zinc-300 hover:text-white transition hidden sm:flex">
-        <i data-lucide="expand" class="w-3.5 h-3.5"></i>
-      </button>
-      <button id="btn-page-export-album" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition shrink-0">
-        <i data-lucide="download" class="w-3.5 h-3.5"></i>
-        <span>Xuất toàn bộ</span>
-      </button>
-    </div>
   </footer>
 
   <!-- EXPORT MODAL -->
@@ -1092,6 +1096,35 @@
     </div>
   </div>
 
+  <!-- STUDIO UNIFIED DIALOG MODAL (CONFIRM / PROMPT / ALERT) -->
+  <div id="studio-dialog-modal" class="hidden fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-900 border border-studio-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in">
+      <div class="px-5 py-4 border-b border-studio-800 flex items-center gap-3">
+        <div id="studio-dialog-icon-wrap" class="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center shrink-0">
+          <i id="studio-dialog-icon" data-lucide="help-circle" class="w-4 h-4 text-indigo-400"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 id="studio-dialog-title" class="text-sm font-bold text-white truncate">Xác nhận thao tác</h3>
+        </div>
+        <button id="studio-dialog-close" class="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-studio-800 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3.5">
+        <p id="studio-dialog-message" class="text-xs text-zinc-300 leading-relaxed whitespace-pre-line"></p>
+        <div id="studio-dialog-input-wrap" class="hidden">
+          <input type="text" id="studio-dialog-input" class="w-full bg-studio-950 border border-studio-700 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40" />
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-studio-950/60 border-t border-studio-800 flex items-center justify-end gap-2">
+        <button id="studio-dialog-cancel" class="px-4 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 text-xs font-medium text-zinc-300 transition">Hủy</button>
+        <button id="studio-dialog-confirm" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow-lg shadow-indigo-600/25 transition">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION & LOADING OVERLAY -->
   <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
 
@@ -1156,6 +1189,142 @@
       selectedPageIds: new Set(),
       autoSaveTimer: null
     };
+
+    /* ============================================================================
+     * CUSTOM STUDIO DIALOG ENGINE (THAY THẾ HOÀN TOÀN CONFIRM / PROMPT / ALERT)
+     * ============================================================================ */
+    let _activeDialogResolve = null;
+
+    function openStudioDialog({
+      mode = 'confirm', // 'confirm' | 'prompt' | 'alert'
+      title = 'Thông báo',
+      message = '',
+      defaultValue = '',
+      placeholder = 'Nhập nội dung...',
+      confirmText = 'Xác nhận',
+      cancelText = 'Hủy',
+      variant = 'primary' // 'primary' | 'warning' | 'danger'
+    } = {}) {
+      return new Promise((resolve) => {
+        if (_activeDialogResolve) {
+          _activeDialogResolve(mode === 'prompt' ? null : false);
+          _activeDialogResolve = null;
+        }
+        _activeDialogResolve = resolve;
+
+        const modal = document.getElementById('studio-dialog-modal');
+        const titleEl = document.getElementById('studio-dialog-title');
+        const msgEl = document.getElementById('studio-dialog-message');
+        const inputWrap = document.getElementById('studio-dialog-input-wrap');
+        const inputEl = document.getElementById('studio-dialog-input');
+        const btnCancel = document.getElementById('studio-dialog-cancel');
+        const btnConfirm = document.getElementById('studio-dialog-confirm');
+        const btnClose = document.getElementById('studio-dialog-close');
+        const iconWrap = document.getElementById('studio-dialog-icon-wrap');
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        msgEl.classList.toggle('hidden', !message);
+
+        const styles = {
+          primary: {
+            icon: 'sparkles',
+            iconWrap: 'w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center shrink-0',
+            iconColor: 'text-indigo-400',
+            btn: 'px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-xs font-semibold text-white shadow-lg shadow-indigo-600/25 transition'
+          },
+          warning: {
+            icon: 'alert-triangle',
+            iconWrap: 'w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0',
+            iconColor: 'text-amber-400',
+            btn: 'px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-semibold text-white shadow-lg shadow-amber-600/25 transition'
+          },
+          danger: {
+            icon: 'trash-2',
+            iconWrap: 'w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0',
+            iconColor: 'text-rose-400',
+            btn: 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white shadow-lg shadow-rose-600/25 transition'
+          }
+        };
+        const st = styles[variant] || styles.primary;
+        iconWrap.className = st.iconWrap;
+        iconWrap.innerHTML = `<i data-lucide="${st.icon}" class="w-4 h-4 ${st.iconColor}"></i>`;
+
+        btnConfirm.className = st.btn;
+        btnConfirm.textContent = confirmText;
+        btnCancel.textContent = cancelText;
+        btnCancel.classList.toggle('hidden', mode === 'alert');
+
+        if (mode === 'prompt') {
+          inputWrap.classList.remove('hidden');
+          inputEl.value = defaultValue || '';
+          inputEl.placeholder = placeholder;
+        } else {
+          inputWrap.classList.add('hidden');
+        }
+
+        const finish = (result) => {
+          modal.classList.add('hidden');
+          cleanup();
+          const cb = _activeDialogResolve;
+          _activeDialogResolve = null;
+          if (cb) cb(result);
+        };
+
+        const onConfirm = () => finish(mode === 'prompt' ? inputEl.value : true);
+        const onCancel = () => finish(mode === 'prompt' ? null : false);
+        const onBackdrop = (e) => { if (e.target === modal) onCancel(); };
+        const onKey = (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            onCancel();
+          } else if (e.key === 'Enter' && (mode === 'prompt' || document.activeElement !== btnCancel)) {
+            e.preventDefault();
+            e.stopPropagation();
+            onConfirm();
+          }
+        };
+
+        function cleanup() {
+          btnConfirm.removeEventListener('click', onConfirm);
+          btnCancel.removeEventListener('click', onCancel);
+          btnClose.removeEventListener('click', onCancel);
+          modal.removeEventListener('click', onBackdrop);
+          window.removeEventListener('keydown', onKey, true);
+        }
+
+        btnConfirm.addEventListener('click', onConfirm);
+        btnCancel.addEventListener('click', onCancel);
+        btnClose.addEventListener('click', onCancel);
+        modal.addEventListener('click', onBackdrop);
+        window.addEventListener('keydown', onKey, true);
+
+        modal.classList.remove('hidden');
+        lucide.createIcons();
+
+        if (mode === 'prompt') {
+          requestAnimationFrame(() => {
+            inputEl.focus();
+            inputEl.select();
+          });
+        } else {
+          requestAnimationFrame(() => btnConfirm.focus());
+        }
+      });
+    }
+
+    function showStudioConfirm(opts) {
+      return openStudioDialog({ mode: 'confirm', ...opts });
+    }
+
+    function showStudioPrompt(opts) {
+      return openStudioDialog({ mode: 'prompt', ...opts });
+    }
+
+    function showStudioAlert(opts) {
+      return openStudioDialog({ mode: 'alert', confirmText: 'Đã hiểu', ...opts });
+    }
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
@@ -1573,7 +1742,12 @@
         return;
       }
 
-      const confirmed = confirm(`Reset toàn bộ "${tpl.name}" về trạng thái mặc định ban đầu? Mọi ảnh và chỉnh sửa chưa lưu nháp trên trang này sẽ bị xóa.`);
+      const confirmed = await showStudioConfirm({
+        title: 'Đặt lại Layout về mặc định',
+        message: `Bạn có muốn đặt lại toàn bộ "${tpl.name}" về trạng thái mặc định ban đầu?\nMọi ảnh và chỉnh sửa chưa lưu trên trang này sẽ bị xóa.`,
+        confirmText: 'Đặt lại ngay',
+        variant: 'warning'
+      });
       if (!confirmed) return;
 
       if (state.innerPanMode) toggleInnerPanMode(false);
@@ -1596,13 +1770,17 @@
      * Xóa hoàn toàn cache & dữ liệu cục bộ của ứng dụng (IndexedDB + LocalStorage + Cache Storage)
      */
     async function clearAllAppCache() {
-      const confirmed = confirm(
-        'Bạn có chắc chắn muốn XÓA HOÀN TOÀN cache và dữ liệu ứng dụng?\n\n' +
-        '• Toàn bộ mẫu PSD đã tải lên\n' +
-        '• Toàn bộ bản nháp chờ xuất & nhóm layout\n' +
-        '• Font chữ tùy chỉnh, danh sách yêu thích & cài đặt giao diện\n\n' +
-        'Ứng dụng sẽ tự tải lại về trạng thái sạch như mới.'
-      );
+      const confirmed = await showStudioConfirm({
+        title: 'Xóa hoàn toàn cache & dữ liệu',
+        message:
+          'Bạn có chắc chắn muốn xóa toàn bộ dữ liệu cục bộ của ứng dụng?\n\n' +
+          '• Toàn bộ mẫu PSD đã tải lên\n' +
+          '• Toàn bộ dự án, bản nháp chờ xuất & nhóm layout\n' +
+          '• Font chữ tùy chỉnh, danh sách yêu thích & cài đặt giao diện\n\n' +
+          'Ứng dụng sẽ tự tải lại về trạng thái sạch như mới.',
+        confirmText: 'Xóa toàn bộ',
+        variant: 'danger'
+      });
       if (!confirmed) return;
 
       setLoading(true, 'Đang xóa toàn bộ cache và dữ liệu ứng dụng...');
@@ -2956,11 +3134,11 @@
       visiblePhotos.forEach(photo => {
         const item = document.createElement('div');
         item.draggable = true;
-        item.className = 'photo-bin-card group relative aspect-square rounded-lg overflow-hidden bg-studio-850 border border-studio-800 hover:border-emerald-500 cursor-grab active:cursor-grabbing';
+        item.className = 'photo-bin-card group relative aspect-square rounded-lg overflow-hidden bg-studio-950 border border-studio-800 hover:border-emerald-500 cursor-grab active:cursor-grabbing flex items-center justify-center p-0.5';
         const isUsed = (photo.dataUrl && usedSet.has(photo.dataUrl)) || (photo.objectUrl && usedSet.has(photo.objectUrl));
         const previewSrc = photo.thumbUrl || photo.objectUrl || photo.dataUrl;
         item.innerHTML = `
-          <img src="${previewSrc}" loading="lazy" decoding="async" class="w-full h-full object-cover" />
+          <img src="${previewSrc}" loading="lazy" decoding="async" class="w-full h-full object-contain rounded-[4px]" />
           ${isUsed ? '<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-emerald-600/90 text-[9px] font-semibold text-white shadow">Đã dùng</span>' : ''}
           <button title="Xóa ảnh" class="btn-rm-photo opacity-0 group-hover:opacity-100 absolute top-1 right-1 w-5 h-5 rounded bg-black/75 text-zinc-200 hover:text-rose-400 flex items-center justify-center text-xs leading-none transition">×</button>
         `;
@@ -4109,8 +4287,15 @@
             </button>
           </div>
         `;
-        row.querySelector('.btn-grp-rename').addEventListener('click', () => {
-          const nextName = prompt('Nhập tên nhóm mới:', grp.name);
+        row.querySelector('.btn-grp-rename').addEventListener('click', async () => {
+          const nextName = await showStudioPrompt({
+            title: 'Đổi tên nhóm layout',
+            message: 'Nhập tên mới cho nhóm layout này:',
+            defaultValue: grp.name,
+            placeholder: 'Tên nhóm layout...',
+            confirmText: 'Lưu tên mới',
+            variant: 'primary'
+          });
           if (nextName && nextName.trim()) renameLayoutGroup(grp.id, nextName.trim());
         });
         row.querySelector('.btn-grp-del').addEventListener('click', () => deleteLayoutGroup(grp.id));
@@ -4561,7 +4746,14 @@
     }
 
     async function createNewProject() {
-      const name = prompt('Nhập tên dự án Album mới:', `Album Mới ${state.projects.length + 1}`);
+      const name = await showStudioPrompt({
+        title: 'Tạo dự án Album mới',
+        message: 'Đặt tên cho dự án Album mới của bạn:',
+        defaultValue: `Album Mới ${state.projects.length + 1}`,
+        placeholder: 'Ví dụ: Album Cưới 2026...',
+        confirmText: 'Tạo dự án',
+        variant: 'primary'
+      });
       if (!name || !name.trim()) return;
       state.currentProjectId = null;
       state.currentProjectName = name.trim();
@@ -4576,7 +4768,13 @@
     }
 
     async function deleteProjectById(projectId) {
-      if (!confirm('Xóa dự án này khỏi danh sách dự án đã lưu?')) return;
+      const confirmed = await showStudioConfirm({
+        title: 'Xóa dự án',
+        message: 'Bạn có chắc chắn muốn xóa dự án này khỏi danh sách dự án đã lưu? Thao tác này không thể hoàn tác.',
+        confirmText: 'Xóa dự án',
+        variant: 'danger'
+      });
+      if (!confirmed) return;
       await projectStore.removeItem(projectId);
       state.projects = state.projects.filter(p => p.id !== projectId);
       if (state.currentProjectId === projectId) state.currentProjectId = null;
@@ -4788,7 +4986,7 @@
         ProjectManager: { saveCurrentProject, openProjectById, createNewProject, deleteProjectById, renderProjectsModal },
         ExportEngine: { exportFinalImage, exportWithEngineV2 },
         BackupManager: { exportJsonBackup, importJsonBackup, clearAllAppCache },
-        UIComponents: { showToast, setLoading, setSaveStatus }
+        UIComponents: { showToast, setLoading, setSaveStatus, showStudioConfirm, showStudioPrompt, showStudioAlert }
       };
     }
 
@@ -5621,7 +5819,13 @@
 
       // Layout Groups Events
       document.getElementById('btn-create-group').addEventListener('click', async () => {
-        const gName = prompt('Nhập tên nhóm layout mới:');
+        const gName = await showStudioPrompt({
+          title: 'Tạo nhóm layout mới',
+          message: 'Nhập tên nhóm để phân loại các mẫu PSD:',
+          placeholder: 'Ví dụ: Lookbook, Album Cưới...',
+          confirmText: 'Tạo nhóm',
+          variant: 'primary'
+        });
         if (gName && gName.trim()) {
           const created = await createLayoutGroup(gName.trim());
           if (created && state.selectedTemplateIds.size > 0) {
