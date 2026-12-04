@@ -150,13 +150,18 @@
 
       <div class="w-[1px] h-5 bg-studio-800 mx-0.5 hidden sm:block"></div>
 
-      <!-- Project Selector Dropdown Trigger (Hiển thị Tên dự án + Số lượng dự án) -->
-      <button id="btn-header-project-picker" title="Quản lý & chuyển đổi dự án" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700/80 text-xs text-zinc-200 transition max-w-[260px]">
-        <i data-lucide="folder-git-2" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
-        <span id="header-project-name" class="truncate font-medium">Album Chưa Đặt Tên</span>
-        <span id="header-project-count" title="Tổng số dự án đã lưu" class="px-1.5 py-0.2 rounded-full bg-indigo-500/20 border border-indigo-500/35 text-[10px] font-mono font-semibold text-indigo-300 shrink-0">0</span>
-        <i data-lucide="chevron-down" class="w-3 h-3 text-zinc-500 shrink-0"></i>
-      </button>
+      <!-- Project Selector Dropdown Trigger + Rename Album Button -->
+      <div class="hidden sm:flex items-center gap-1 min-w-0">
+        <button id="btn-header-project-picker" title="Quản lý & chuyển đổi dự án" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700/80 text-xs text-zinc-200 transition max-w-[240px]">
+          <i data-lucide="folder-git-2" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
+          <span id="header-project-name" class="truncate font-medium">Album Chưa Đặt Tên</span>
+          <span id="header-project-count" title="Tổng số dự án đã lưu" class="px-1.5 py-0.2 rounded-full bg-indigo-500/20 border border-indigo-500/35 text-[10px] font-mono font-semibold text-indigo-300 shrink-0">0</span>
+          <i data-lucide="chevron-down" class="w-3 h-3 text-zinc-500 shrink-0"></i>
+        </button>
+        <button id="btn-header-rename-project" title="Đổi tên Album hiện tại" class="p-1.5 rounded-lg hover:bg-studio-800 text-zinc-400 hover:text-indigo-300 transition shrink-0">
+          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
       <span id="current-doc-name" class="hidden">Lookbook Minimalist (Dọc)</span>
 
       <!-- Save Status Indicator -->
@@ -4200,6 +4205,28 @@
       }, 650);
     }
 
+    function getDefaultBlankTemplate() {
+      const builtIn = createMockTemplates().find(t => t.id === 'mock-editorial-square');
+      const existing = state.templates.find(t => t.id === 'mock-editorial-square');
+      if (existing && builtIn) {
+        existing.layers = JSON.parse(JSON.stringify(builtIn.layers));
+        existing.tags = builtIn.tags.slice();
+        return existing;
+      }
+      return existing || state.templates[0];
+    }
+
+    async function resetToSingleDefaultBlankPage() {
+      const defaultTpl = getDefaultBlankTemplate();
+      state.pages = [];
+      state.activePageIndex = 0;
+      state.selectedPageIds.clear();
+      if (defaultTpl) {
+        await loadTemplateToCanvas(defaultTpl);
+      }
+      initAlbumWithCurrentCanvas();
+    }
+
     function initAlbumWithCurrentCanvas() {
       const docName = document.getElementById('current-doc-name').textContent || 'Layout';
       state.pages = [{
@@ -4295,18 +4322,15 @@
     }
 
     async function deleteAlbumPage(index) {
-      if (index === 0) {
-        showToast('Trang 1 là trang mặc định và không thể xóa.', 'warning');
-        return;
-      }
-      if (state.pages.length <= 1) {
-        showToast('Album phải có ít nhất 1 trang.', 'warning');
-        return;
-      }
       const removed = state.pages[index];
+      if (!removed) return;
+
+      const isLastPage = state.pages.length <= 1;
       const confirmed = await showStudioConfirm({
         title: 'Xác nhận xóa trang',
-        message: `Bạn có chắc chắn muốn xóa "${removed.name}" khỏi Album? Thao tác này không thể hoàn tác.`,
+        message: isLastPage
+          ? `Bạn có chắc chắn muốn xóa "${removed.name}"? Album sẽ tạo lại 1 trang trống mặc định (Editorial Grid - Vuông).`
+          : `Bạn có chắc chắn muốn xóa "${removed.name}" khỏi Album? Thao tác này không thể hoàn tác.`,
         confirmText: 'Xóa trang',
         variant: 'danger'
       });
@@ -4314,6 +4338,13 @@
 
       state.selectedPageIds.delete(removed.id);
       state.pages.splice(index, 1);
+
+      if (state.pages.length === 0) {
+        await resetToSingleDefaultBlankPage();
+        scheduleRealtimeProjectSave();
+        showToast('Đã tạo lại 1 trang trống mặc định (Editorial Grid - Vuông).', 'info');
+        return;
+      }
 
       const nextIdx = Math.min(index, state.pages.length - 1);
       state.activePageIndex = -1;
@@ -4364,12 +4395,11 @@
       }
 
       state.pages.forEach((page, idx) => {
-        const isFirstPage = idx === 0;
         const isActive = idx === state.activePageIndex;
         const isSelected = state.selectedPageIds.has(page.id);
         const card = document.createElement('div');
-        card.draggable = !isFirstPage;
-        card.title = 'Click để mở trang • Giữ Ctrl + Click để chọn nhiều trang';
+        card.draggable = true;
+        card.title = 'Click để mở trang • Giữ Ctrl + Click để chọn trang';
         card.className = `group relative flex items-center gap-2 p-1.5 rounded-xl border shrink-0 w-[160px] h-[80px] transition cursor-pointer ${
           isSelected
             ? 'bg-violet-600/20 border-violet-500 ring-2 ring-violet-500/40'
@@ -4389,44 +4419,36 @@
               <div class="text-[9px] text-zinc-400 truncate mt-0.5">${page.width}×${page.height}</div>
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[9px] font-mono px-1.5 py-0.2 rounded ${isSelected ? 'bg-violet-500/35 text-violet-100' : isActive ? 'bg-indigo-500/30 text-indigo-200' : 'bg-studio-800 text-zinc-400'}">${isFirstPage ? '#1 Mặc định' : '#' + (idx + 1)}</span>
-              ${(!isFirstPage && state.pages.length > 1) ? `
-                <button title="Xóa trang" class="btn-del-page opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-rose-600/30 text-zinc-400 hover:text-rose-300 transition">
-                  <i data-lucide="trash-2" class="w-3 h-3"></i>
-                </button>
-              ` : `
-                <span title="Trang 1 mặc định không thể xóa" class="p-1 text-zinc-600">
-                  <i data-lucide="lock" class="w-2.5 h-2.5"></i>
-                </span>
-              `}
+              <span class="text-[9px] font-mono px-1.5 py-0.2 rounded ${isSelected ? 'bg-violet-500/35 text-violet-100' : isActive ? 'bg-indigo-500/30 text-indigo-200' : 'bg-studio-800 text-zinc-400'}">#${idx + 1}</span>
+              <button title="Xóa trang" class="btn-del-page opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-rose-600/30 text-zinc-400 hover:text-rose-300 transition">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+              </button>
             </div>
           </div>
         `;
 
-        if (!isFirstPage) {
-          card.addEventListener('dragstart', (e) => {
-            draggedPageIdx = idx;
-            card.classList.add('opacity-50');
-            e.dataTransfer.effectAllowed = 'move';
-          });
-          card.addEventListener('dragover', (e) => e.preventDefault());
-          card.addEventListener('drop', (e) => {
-            e.preventDefault();
-            if (draggedPageIdx === null || draggedPageIdx === idx || draggedPageIdx === 0 || idx === 0) return;
-            captureActivePageState(true);
-            const activeId = state.pages[state.activePageIndex]?.id;
-            const [moved] = state.pages.splice(draggedPageIdx, 1);
-            state.pages.splice(idx, 0, moved);
-            state.activePageIndex = state.pages.findIndex(p => p.id === activeId);
-            draggedPageIdx = null;
-            renderAlbumPagesStrip();
-            scheduleRealtimeProjectSave();
-          });
-          card.addEventListener('dragend', () => {
-            draggedPageIdx = null;
-            card.classList.remove('opacity-50');
-          });
-        }
+        card.addEventListener('dragstart', (e) => {
+          draggedPageIdx = idx;
+          card.classList.add('opacity-50');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragover', (e) => e.preventDefault());
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          if (draggedPageIdx === null || draggedPageIdx === idx) return;
+          captureActivePageState(true);
+          const activeId = state.pages[state.activePageIndex]?.id;
+          const [moved] = state.pages.splice(draggedPageIdx, 1);
+          state.pages.splice(idx, 0, moved);
+          state.activePageIndex = state.pages.findIndex(p => p.id === activeId);
+          draggedPageIdx = null;
+          renderAlbumPagesStrip();
+          scheduleRealtimeProjectSave();
+        });
+        card.addEventListener('dragend', () => {
+          draggedPageIdx = null;
+          card.classList.remove('opacity-50');
+        });
 
         const delBtn = card.querySelector('.btn-del-page');
         if (delBtn) {
@@ -4457,23 +4479,23 @@
       addTile.addEventListener('click', addNewAlbumPage);
       strip.appendChild(addTile);
 
-      // Nút "Xuất các trang đang chọn" bên phải nút Thêm trang
+      // Nút "Xuất trang chọn" bên phải nút Thêm trang (hỗ trợ xuất 1 trang lẻ hoặc nhiều trang đã chọn)
       const selCount = state.selectedPageIds.size;
       const exportSelTile = document.createElement('button');
-      exportSelTile.title = selCount > 0 ? `Xuất ${selCount} trang đang chọn` : 'Giữ Ctrl + Click hoặc nhấn Ctrl+A để chọn trang cần xuất';
+      exportSelTile.title = selCount > 0
+        ? `Xuất ${selCount} trang đang chọn`
+        : 'Xuất 1 trang đang mở (hoặc giữ Ctrl + Click / Ctrl+A để chọn nhiều trang)';
       exportSelTile.className = `shrink-0 min-w-[116px] px-3 h-[74px] rounded-xl border flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition ${
         selCount > 0
           ? 'bg-gradient-to-br from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 border-indigo-400/50 text-white shadow-lg shadow-indigo-600/25'
-          : 'bg-studio-850/60 border-studio-700 text-zinc-400 hover:text-zinc-200 hover:border-studio-600'
+          : 'bg-indigo-600/15 hover:bg-indigo-600/25 border-indigo-500/40 text-indigo-200'
       }`;
       exportSelTile.innerHTML = `<i data-lucide="download" class="w-4 h-4"></i><span>${selCount > 0 ? `Xuất (${selCount} trang)` : 'Xuất trang chọn'}</span>`;
       exportSelTile.addEventListener('click', () => {
-        if (state.selectedPageIds.size === 0) {
-          showToast('Hãy giữ Ctrl + Click vào các trang hoặc nhấn Ctrl+A để chọn trang cần xuất.', 'warning');
-          return;
-        }
         const scopeSel = document.getElementById('export-scope-select');
-        if (scopeSel) scopeSel.value = 'selected';
+        if (scopeSel) {
+          scopeSel.value = state.selectedPageIds.size > 0 ? 'selected' : 'current';
+        }
         document.getElementById('btn-open-export').click();
       });
       strip.appendChild(exportSelTile);
@@ -4560,11 +4582,54 @@
       const inp = document.getElementById('input-current-project-name');
       if (inp) inp.value = state.currentProjectName;
 
-      const tpl = state.templates[0];
-      if (tpl) await loadTemplateToCanvas(tpl);
-      initAlbumWithCurrentCanvas();
+      await resetToSingleDefaultBlankPage();
       await saveCurrentProject(false, false);
       document.getElementById('projects-modal').classList.add('hidden');
+    }
+
+    async function renameProjectById(projectId) {
+      const proj = state.projects.find(p => p.id === projectId);
+      if (!proj) return;
+      const newName = await showStudioPrompt({
+        title: 'Đổi tên Album',
+        message: 'Nhập tên mới cho Album này:',
+        defaultValue: proj.name || 'Album Chưa Đặt Tên',
+        placeholder: 'Ví dụ: Album Cưới 2026...',
+        confirmText: 'Lưu tên mới',
+        variant: 'primary'
+      });
+      if (!newName || !newName.trim()) return;
+      const trimmed = newName.trim();
+      proj.name = trimmed;
+      proj.updatedAt = Date.now();
+      await projectStore.setItem(proj.id, proj);
+      if (state.currentProjectId === proj.id) {
+        state.currentProjectName = trimmed;
+        const inp = document.getElementById('input-current-project-name');
+        if (inp) inp.value = trimmed;
+      }
+      updateHeaderProjectPicker();
+      renderProjectsModal();
+      showToast(`Đã đổi tên Album thành "${trimmed}"!`, 'success');
+    }
+
+    async function renameCurrentAlbumPrompt() {
+      const newName = await showStudioPrompt({
+        title: 'Đổi tên Album',
+        message: 'Nhập tên mới cho Album đang mở:',
+        defaultValue: state.currentProjectName || 'Album Chưa Đặt Tên',
+        placeholder: 'Ví dụ: Album Cưới 2026...',
+        confirmText: 'Lưu tên mới',
+        variant: 'primary'
+      });
+      if (!newName || !newName.trim()) return;
+      const trimmed = newName.trim();
+      state.currentProjectName = trimmed;
+      const inp = document.getElementById('input-current-project-name');
+      if (inp) inp.value = trimmed;
+      updateHeaderProjectPicker();
+      await saveCurrentProject(false, true);
+      showToast(`Đã đổi tên Album thành "${trimmed}"!`, 'success');
     }
 
     async function deleteProjectById(projectId) {
@@ -4623,12 +4688,16 @@
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button class="btn-open-proj px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold transition">Mở</button>
+            <button class="btn-rename-proj p-1.5 rounded-lg bg-studio-800 hover:bg-indigo-600 text-zinc-400 hover:text-white transition" title="Đổi tên Album">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
             <button class="btn-del-proj p-1.5 rounded-lg bg-studio-800 hover:bg-rose-600 text-zinc-400 hover:text-white transition" title="Xóa dự án">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           </div>
         `;
         row.querySelector('.btn-open-proj').addEventListener('click', () => openProjectById(p.id));
+        row.querySelector('.btn-rename-proj').addEventListener('click', () => renameProjectById(p.id));
         row.querySelector('.btn-del-proj').addEventListener('click', () => deleteProjectById(p.id));
         container.appendChild(row);
       });
@@ -4670,8 +4739,9 @@
 
       document.getElementById('export-modal').classList.add('hidden');
 
-      // Single current page JPG/PNG fast path
-      if (targetPages.length === 1 && format !== 'pdf') {
+      // Single current page JPG/PNG fast path (chỉ áp dụng nếu đúng là trang đang mở)
+      const activePageId = state.pages[state.activePageIndex]?.id;
+      if (targetPages.length === 1 && format !== 'pdf' && targetPages[0]?.id === activePageId) {
         exportFinalImage();
         return;
       }
@@ -5732,13 +5802,11 @@
       if (lastProjId && state.projects.some(p => p.id === lastProjId)) {
         await openProjectById(lastProjId);
         if (!state.pages || state.pages.length === 0) {
-          await loadTemplateToCanvas(state.templates[0]);
-          initAlbumWithCurrentCanvas();
+          await resetToSingleDefaultBlankPage();
           await saveCurrentProject(false, true);
         }
       } else {
-        await loadTemplateToCanvas(state.templates[0]);
-        initAlbumWithCurrentCanvas();
+        await resetToSingleDefaultBlankPage();
         await saveCurrentProject(false, true);
       }
       startProjectAutoSave();
@@ -5769,6 +5837,10 @@
           renderProjectsModal();
           document.getElementById('projects-modal').classList.remove('hidden');
         });
+      }
+      const btnHeaderRename = document.getElementById('btn-header-rename-project');
+      if (btnHeaderRename) {
+        btnHeaderRename.addEventListener('click', renameCurrentAlbumPrompt);
       }
       const btnSelect = document.getElementById('btn-tool-select');
       if (btnSelect) btnSelect.addEventListener('click', () => toggleWorkspacePanMode(false));
