@@ -4,10 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PSD Studio 2.0 — Professional PSD Photo & Album Editor</title>
-  <!-- Favicon SVG Data URI -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%239333ea'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='14' y='14' width='22' height='22' rx='4' fill='none' stroke='%23ffffff' stroke-width='3.5'/%3E%3Crect x='28' y='28' width='22' height='22' rx='4' fill='%23ffffff' fill-opacity='0.25' stroke='%23ffffff' stroke-width='3.5'/%3E%3Ccircle cx='21' cy='21' r='2.5' fill='%23ffffff'/%3E%3C/svg%3E" />
 
-  <!-- Google Fonts: Trending Vietnamese & English Fonts -->
+  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Bodoni+Moda:ital,opsz,wght@0,6..96,600;0,6..96,700;1,6..96,500&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Dancing+Script:wght@500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Montserrat:wght@400;600;700;800&family=Pacifico&family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -19,19 +18,17 @@
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
+          fontFamily: { sans: ['Inter', 'Be Vietnam Pro', 'sans-serif'] },
           colors: {
             studio: {
               950: '#0B0D12',
-              900: '#11141B',
-              850: '#171B24',
-              800: '#1F2430',
-              700: '#272D39',
-              600: '#3B4354',
-              accent: '#6366F1',
-              accentHover: '#4F46E5'
+              900: '#12151E',
+              850: '#171B26',
+              800: '#1E2330',
+              700: '#2A3142',
+              600: '#3D465C',
+              accent: '#6D5DF6',
+              accentHover: '#5B4BE8'
             }
           }
         }
@@ -39,728 +36,581 @@
     }
   </script>
 
-  <!-- Lucide Icons -->
+  <!-- Core Libraries (CDN) -->
   <script src="https://unpkg.com/lucide@latest"></script>
-
-  <!-- Fabric.js v5.3.1 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
-
-  <!-- LocalForage (IndexedDB Wrapper) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
-
-  <!-- ag-psd (Browser UMD Bundle) -->
   <script src="https://cdn.jsdelivr.net/npm/ag-psd@15.3.1/dist/bundle.min.js"></script>
-
-  <!-- jsPDF (PDF Export Engine) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-    }
+    * { box-sizing: border-box; user-select: none; }
     body {
       background-color: #0B0D12;
       color: #F3F4F6;
-      font-family: 'Inter', sans-serif;
+      font-family: 'Inter', 'Be Vietnam Pro', sans-serif;
       overflow: hidden;
     }
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #111114;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #2a2a32;
-      border-radius: 999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #3f3f4a;
-    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2A3142; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3D465C; }
+
     .canvas-workspace-bg {
-      background-color: #0B0D12;
-      background-image: radial-gradient(#222736 1px, transparent 1px);
+      background-color: #0D1017;
+      background-image: radial-gradient(#1E2433 1px, transparent 1px);
       background-size: 20px 20px;
     }
-    .workspace-pan-ready,
-    .workspace-pan-ready * {
-      cursor: grab !important;
-    }
-    .workspace-panning,
-    .workspace-panning * {
-      cursor: grabbing !important;
-    }
+    .workspace-pan-ready, .workspace-pan-ready * { cursor: grab !important; }
+    .workspace-panning, .workspace-panning * { cursor: grabbing !important; }
+
     .resizer-v {
-      width: 5px;
-      cursor: col-resize;
-      background-color: transparent;
-      transition: background-color 0.15s;
-      position: relative;
-      z-index: 20;
-      flex-shrink: 0;
+      width: 4px; cursor: col-resize; background: transparent;
+      transition: background-color 0.15s; position: relative; z-index: 20; flex-shrink: 0;
     }
-    .resizer-v::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 2px;
-      height: 28px;
-      border-radius: 999px;
-      background-color: #3f3f4a;
-      opacity: 0.45;
-      transition: opacity 0.15s, background-color 0.15s;
-    }
-    .resizer-v:hover,
-    .resizer-v.resizing {
-      background-color: rgba(99, 102, 241, 0.35);
-    }
-    .resizer-v:hover::after,
-    .resizer-v.resizing::after {
-      opacity: 1;
-      background-color: #818cf8;
-    }
+    .resizer-v:hover, .resizer-v.resizing { background-color: rgba(109, 93, 246, 0.45); }
     .resizer-h {
-      height: 5px;
-      cursor: row-resize;
-      background-color: #1e1e24;
-      transition: background-color 0.15s;
-      position: relative;
-      z-index: 20;
-      flex-shrink: 0;
+      height: 4px; cursor: row-resize; background-color: #1E2330;
+      transition: background-color 0.15s; position: relative; z-index: 20; flex-shrink: 0;
     }
-    .resizer-h::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 32px;
-      height: 2px;
-      border-radius: 999px;
-      background-color: #3f3f4a;
-      opacity: 0.7;
-      transition: opacity 0.15s, background-color 0.15s;
-    }
-    .resizer-h:hover,
-    .resizer-h.resizing {
-      background-color: rgba(99, 102, 241, 0.45);
-    }
-    .resizer-h:hover::after,
-    .resizer-h.resizing::after {
-      opacity: 1;
-      background-color: #818cf8;
-    }
+    .resizer-h:hover, .resizer-h.resizing { background-color: rgba(109, 93, 246, 0.55); }
+
     input[type="range"] {
-      -webkit-appearance: none;
-      background: #2a2a32;
-      height: 5px;
-      border-radius: 999px;
+      -webkit-appearance: none; background: #2A3142; height: 4px; border-radius: 999px;
     }
     input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #6366f1;
-      cursor: pointer;
-      border: 2px solid #ffffff;
-      transition: transform 0.1s;
+      -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+      background: #6D5DF6; cursor: pointer; border: 2px solid #ffffff; transition: transform 0.1s;
     }
-    input[type="range"]::-webkit-slider-thumb:hover {
-      transform: scale(1.15);
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+    /* Toggle Switch Concept Style */
+    .studio-switch {
+      position: relative; display: inline-flex; align-items: center; cursor: pointer;
     }
-    .layer-row-drag-over-top {
-      border-top: 2px solid #818cf8 !important;
+    .studio-switch input { opacity: 0; width: 0; height: 0; }
+    .studio-switch .slider {
+      width: 34px; height: 18px; background: #2A3142; border-radius: 999px; transition: 0.2s; position: relative;
     }
-    .layer-row-drag-over-bottom {
-      border-bottom: 2px solid #818cf8 !important;
+    .studio-switch .slider::after {
+      content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+      background: #fff; border-radius: 50%; transition: 0.2s;
     }
-    .sidebar-collapsed {
-      display: none !important;
+    .studio-switch input:checked + .slider { background: #6D5DF6; }
+    .studio-switch input:checked + .slider::after { transform: translateX(16px); }
+
+    /* Rulers */
+    .ruler-top {
+      height: 20px; background: #12151E; border-bottom: 1px solid #1E2330;
+      font-size: 9px; color: #64748B; font-family: monospace;
+      display: flex; align-items: flex-end; justify-content: space-between; padding: 0 28px 2px 36px;
+      pointer-events: none;
     }
+    .ruler-left {
+      width: 20px; background: #12151E; border-right: 1px solid #1E2330;
+      font-size: 9px; color: #64748B; font-family: monospace;
+      display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; padding: 24px 3px 24px 0;
+      pointer-events: none;
+    }
+
+    .layer-row-drag-over-top { border-top: 2px solid #818cf8 !important; }
+    .layer-row-drag-over-bottom { border-bottom: 2px solid #818cf8 !important; }
+    .sidebar-collapsed { display: none !important; }
+
     @media (max-width: 1024px) {
-      #resizer-left, #resizer-right {
-        display: none !important;
-      }
-      #left-sidebar {
-        position: fixed;
-        top: 52px;
-        bottom: 0;
-        left: 0;
-        z-index: 40;
-        box-shadow: 12px 0 32px rgba(0,0,0,0.65);
-      }
-      #right-sidebar {
-        position: fixed;
-        top: 52px;
-        bottom: 0;
-        right: 0;
-        z-index: 40;
-        box-shadow: -12px 0 32px rgba(0,0,0,0.65);
-      }
+      #resizer-left, #resizer-right { display: none !important; }
+      #left-sidebar { position: fixed; top: 48px; bottom: 96px; left: 60px; z-index: 40; box-shadow: 12px 0 32px rgba(0,0,0,0.65); }
+      #right-sidebar { position: fixed; top: 48px; bottom: 96px; right: 0; z-index: 40; box-shadow: -12px 0 32px rgba(0,0,0,0.65); }
     }
     @media (max-width: 767px) {
-      #album-page-manager {
-        height: 92px;
-      }
-      #left-sidebar, #right-sidebar {
-        width: 88vw !important;
-        max-width: 360px !important;
-      }
+      #left-sidebar, #right-sidebar { width: 82vw !important; max-width: 340px !important; }
     }
   </style>
 </head>
 <body class="h-screen w-screen flex flex-col">
 
-  <!-- TOP HEADER BAR -->
-  <header class="min-h-[52px] bg-studio-900 border-b border-studio-800 px-3 lg:px-4 py-2 flex items-center justify-between gap-2 shrink-0 z-30">
-    <!-- Brand & Document Title -->
-    <div class="flex items-center gap-2 min-w-0">
-      <button id="btn-toggle-left-sidebar" title="Thu gọn / Mở Thư viện & Kho ảnh" class="p-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-zinc-300 hover:text-white transition shrink-0">
+  <!-- TOP TOOLBAR (CONCEPT STUDIO 2.0) -->
+  <header class="h-[48px] bg-studio-900 border-b border-studio-800 px-3 flex items-center justify-between gap-2 shrink-0 z-30">
+    <!-- Left: Brand, Project Dropdown & Save Status -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="btn-toggle-left-sidebar" title="Thu gọn / Mở Thư viện" class="p-1.5 rounded-lg hover:bg-studio-800 text-zinc-400 hover:text-white transition shrink-0">
         <i data-lucide="panel-left" class="w-4 h-4"></i>
       </button>
-      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
-        <i data-lucide="layers" class="w-4 h-4 text-white"></i>
-      </div>
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <h1 class="text-sm font-bold tracking-tight text-white truncate">PSD Studio <span class="text-indigo-400">2.0</span></h1>
-          <span id="project-save-status" class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 shrink-0 flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span>Đã lưu</span>
-          </span>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-500/25 text-[10px] font-extrabold text-white tracking-tighter">
+          Ps
         </div>
-        <div class="flex items-center gap-1.5 text-xs text-zinc-400 truncate">
-          <span id="current-doc-name" class="truncate max-w-[160px] font-medium text-zinc-300">Lookbook Minimalist (Dọc)</span>
-          <span>•</span>
-          <span id="current-doc-size" class="shrink-0">1200 × 1600 px</span>
-          <span>•</span>
-          <span id="current-doc-frames" class="text-indigo-300 font-medium shrink-0">3 khung</span>
-        </div>
+        <span class="text-sm font-bold tracking-tight text-white">PSD Studio <span class="text-indigo-400">2.0</span></span>
       </div>
+
+      <div class="w-[1px] h-5 bg-studio-800 mx-0.5 hidden sm:block"></div>
+
+      <!-- Project Selector Dropdown Trigger -->
+      <button id="btn-header-project-picker" title="Quản lý & chuyển đổi dự án" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700/80 text-xs text-zinc-200 transition max-w-[190px]">
+        <i data-lucide="folder" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+        <span id="current-doc-name" class="truncate font-medium">Lookbook Minimalist (Dọc)</span>
+        <i data-lucide="chevron-down" class="w-3 h-3 text-zinc-500 shrink-0"></i>
+      </button>
+
+      <!-- Save Status Indicator -->
+      <span id="project-save-status" class="hidden lg:inline-flex items-center gap-1.5 text-[11px] text-emerald-400/90 font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 shrink-0">
+        <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+        <span>Đã lưu</span>
+      </span>
+
+      <span id="current-doc-size" class="hidden">1200 × 1600 px</span>
+      <span id="current-doc-frames" class="hidden">3 khung</span>
     </div>
 
-    <!-- Center Quick Actions -->
-    <div class="hidden md:flex items-center gap-1 bg-studio-850 p-1 rounded-xl border border-studio-800 shrink-0">
-      <button id="btn-undo" title="Hoàn tác (Ctrl+Z)" class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-studio-700 disabled:opacity-30 transition">
+    <!-- Center: Undo/Redo, Add Text, Auto-Fill, Reset -->
+    <div class="hidden md:flex items-center gap-1 shrink-0">
+      <button id="btn-undo" title="Hoàn tác (Ctrl+Z)" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-studio-800 disabled:opacity-30 transition">
         <i data-lucide="undo-2" class="w-4 h-4"></i>
       </button>
-      <button id="btn-redo" title="Làm lại (Ctrl+Y)" class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-studio-700 disabled:opacity-30 transition">
+      <button id="btn-redo" title="Làm lại (Ctrl+Y)" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-studio-800 disabled:opacity-30 transition">
         <i data-lucide="redo-2" class="w-4 h-4"></i>
       </button>
-      <div class="w-[1px] h-5 bg-studio-700 mx-1"></div>
-      <button id="btn-add-text" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-200 hover:bg-studio-700 transition">
-        <i data-lucide="type" class="w-3.5 h-3.5 text-indigo-400"></i>
-        <span>Thêm Chữ</span>
+      <div class="w-[1px] h-4 bg-studio-800 mx-1.5"></div>
+      <button id="btn-add-text" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-200 hover:bg-studio-800 transition">
+        <i data-lucide="type" class="w-3.5 h-3.5 text-zinc-400"></i>
+        <span>Thêm chữ</span>
       </button>
-      <button id="btn-reset-layout" title="Khôi phục toàn bộ layout hiện tại về trạng thái mặc định ban đầu" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-emerald-200 hover:bg-emerald-500/15 border border-transparent hover:border-emerald-500/30 transition">
-        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-emerald-400"></i>
-        <span>Reset Layout</span>
+      <button id="btn-autofill-top" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-200 hover:bg-studio-800 transition">
+        <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-indigo-400"></i>
+        <span>Tự động ghép</span>
       </button>
-      <button id="btn-autofill-top" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/30 border border-indigo-500/30 transition">
-        <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
-        <span>Auto-Fill Ngẫu Nhiên</span>
-      </button>
-      <button id="btn-preview-canvas" title="Xem trước thành phẩm (P)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-200 hover:bg-studio-700 transition">
-        <i data-lucide="eye" class="w-3.5 h-3.5 text-violet-400"></i>
-        <span>Preview</span>
+      <button id="btn-reset-layout" title="Khôi phục layout hiện tại về mặc định" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:bg-studio-800 transition">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-zinc-400"></i>
+        <span>Đặt lại</span>
       </button>
     </div>
 
-    <!-- Right Drafts, Clear Cache & Export -->
+    <!-- Right: Drafts, Backup, Cache, Preview, Export -->
     <div class="flex items-center gap-1.5 shrink-0">
-      <button id="btn-open-backup" title="Lưu hoặc khôi phục bản sao lưu toàn bộ dữ liệu (.JSON)" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-600/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition">
-        <i data-lucide="database-backup" class="w-3.5 h-3.5 text-emerald-400"></i>
-        <span class="hidden xl:inline">Sao lưu .JSON</span>
+      <button id="btn-open-drafts" title="Bản nháp chờ xuất" class="flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-studio-800 text-zinc-300 text-xs font-medium transition">
+        <i data-lucide="bookmark-check" class="w-3.5 h-3.5 text-amber-400"></i>
+        <span id="drafts-count-badge" class="text-[10px] font-mono text-amber-300">0</span>
       </button>
-      <button id="btn-clear-app-cache" title="Xóa hoàn toàn dữ liệu & cache ứng dụng (IndexedDB, LocalStorage)" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-600/25 border border-rose-500/30 text-rose-300 text-xs font-semibold transition">
-        <i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-400"></i>
-        <span class="hidden xl:inline">Xóa Cache</span>
+      <button id="btn-save-draft-quick" title="Lưu nháp nhanh" class="p-1.5 rounded-lg hover:bg-studio-800 text-zinc-400 hover:text-amber-300 transition">
+        <i data-lucide="file-clock" class="w-3.5 h-3.5"></i>
       </button>
-      <button id="btn-open-drafts" class="relative flex items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-700 text-zinc-200 text-xs font-semibold transition">
-        <i data-lucide="bookmark-check" class="w-4 h-4 text-amber-400"></i>
-        <span>Bản nháp</span>
-        <span id="drafts-count-badge" class="px-1.5 py-0.2 text-[10px] rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">0</span>
+      <button id="btn-open-backup" title="Sao lưu & Khôi phục (.JSON)" class="p-1.5 rounded-lg hover:bg-studio-800 text-zinc-400 hover:text-emerald-300 transition">
+        <i data-lucide="database-backup" class="w-3.5 h-3.5"></i>
       </button>
-      <button id="btn-save-draft-quick" title="Lưu trạng thái hiện tại thành bản nháp chờ xuất" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-200 text-xs font-semibold transition">
-        <i data-lucide="file-clock" class="w-4 h-4 text-amber-400"></i>
-        <span class="hidden sm:inline">Lưu nháp</span>
+      <button id="btn-clear-app-cache" title="Xóa hoàn toàn cache ứng dụng" class="p-1.5 rounded-lg hover:bg-studio-800 text-zinc-400 hover:text-rose-400 transition">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
       </button>
-      <button id="btn-open-export" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition">
-        <i data-lucide="download" class="w-4 h-4"></i>
-        <span>Xuất Ảnh</span>
+
+      <div class="w-[1px] h-4 bg-studio-800 mx-0.5"></div>
+
+      <button id="btn-preview-canvas" title="Xem trước thành phẩm (P)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-zinc-200 text-xs font-medium transition">
+        <i data-lucide="eye" class="w-3.5 h-3.5 text-zinc-300"></i>
+        <span class="hidden sm:inline">Xem trước</span>
       </button>
-      <button id="btn-toggle-right-sidebar" title="Thu gọn / Mở bảng Thuộc tính & Layer" class="p-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-zinc-300 hover:text-white transition shrink-0">
+      <button id="btn-open-export" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>Xuất ảnh</span>
+      </button>
+      <button id="btn-toggle-right-sidebar" title="Thu gọn / Mở bảng Thuộc tính" class="p-1.5 rounded-lg hover:bg-studio-800 text-zinc-400 hover:text-white transition shrink-0">
         <i data-lucide="panel-right" class="w-4 h-4"></i>
       </button>
     </div>
   </header>
 
-  <!-- MAIN 3-COLUMN WORKSPACE -->
-  <main class="flex-1 flex overflow-hidden">
+  <!-- MIDDLE WORKSPACE ROW -->
+  <div class="flex-1 flex overflow-hidden min-h-0">
 
-    <!-- LEFT SIDEBAR: LAYOUT LIBRARY & PHOTO BIN -->
-    <aside id="left-sidebar" tabindex="0" style="width: 320px;" class="min-w-[250px] max-w-[540px] bg-studio-900 border-r border-studio-800 flex flex-col shrink-0 z-10 focus:outline-none">
-      <!-- Tabs Switcher (5 Studio Tabs) -->
-      <div class="grid grid-cols-5 p-1.5 gap-1 bg-studio-950/80 border-b border-studio-700 shrink-0">
-        <button id="tab-btn-layouts" title="Thư viện Layout" class="left-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-semibold bg-studio-800 text-white shadow transition">
-          <i data-lucide="layout-template" class="w-3.5 h-3.5 text-indigo-400"></i>
-          <span class="truncate">Layout</span>
-        </button>
-        <button id="tab-btn-photos" title="Kho Ảnh" class="left-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-medium text-zinc-400 hover:text-zinc-200 transition relative">
-          <i data-lucide="images" class="w-3.5 h-3.5 text-emerald-400"></i>
-          <span class="truncate">Ảnh (<span id="photo-count-badge">0</span>)</span>
-        </button>
-        <button id="tab-btn-favorites" title="Layout Yêu thích" class="left-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-medium text-zinc-400 hover:text-zinc-200 transition">
-          <i data-lucide="heart" class="w-3.5 h-3.5 text-rose-400"></i>
-          <span class="truncate">Thích</span>
-        </button>
-        <button id="tab-btn-groups" title="Nhóm Layout" class="left-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-medium text-zinc-400 hover:text-zinc-200 transition">
-          <i data-lucide="folder-kanban" class="w-3.5 h-3.5 text-violet-400"></i>
-          <span class="truncate">Nhóm</span>
-        </button>
-        <button id="tab-btn-projects" title="Bản nháp & Dự án gần đây" class="left-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-medium text-zinc-400 hover:text-zinc-200 transition">
-          <i data-lucide="history" class="w-3.5 h-3.5 text-amber-400"></i>
-          <span class="truncate">Dự án</span>
-        </button>
-      </div>
+    <!-- FAR-LEFT ICON RAIL (64px) -->
+    <nav class="w-[64px] bg-[#0F1219] border-r border-studio-800 flex flex-col items-center py-2.5 gap-1.5 shrink-0 z-20">
+      <button id="tab-btn-layouts" title="Thư viện Layout PSD" class="left-tab-btn w-[52px] py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-semibold bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 transition">
+        <i data-lucide="layout-template" class="w-4 h-4"></i>
+        <span class="leading-tight text-center">Layout<br/>PSD</span>
+      </button>
+      <button id="tab-btn-photos" title="Kho ảnh" class="left-tab-btn w-[52px] py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-zinc-400 hover:text-white hover:bg-studio-800/70 transition relative">
+        <i data-lucide="images" class="w-4 h-4"></i>
+        <span class="leading-tight">Kho ảnh</span>
+        <span id="photo-count-badge" class="absolute top-1 right-1 px-1 text-[9px] rounded-full bg-studio-800 text-zinc-300 font-mono">0</span>
+      </button>
+      <button id="tab-btn-favorites" title="Layout Yêu thích" class="left-tab-btn w-[52px] py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-zinc-400 hover:text-white hover:bg-studio-800/70 transition">
+        <i data-lucide="heart" class="w-4 h-4"></i>
+        <span class="leading-tight">Yêu thích</span>
+      </button>
+      <button id="tab-btn-groups" title="Nhóm layout" class="left-tab-btn w-[52px] py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-zinc-400 hover:text-white hover:bg-studio-800/70 transition">
+        <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+        <span class="leading-tight text-center">Nhóm<br/>layout</span>
+      </button>
+      <button id="tab-btn-projects" title="Dự án gần đây" class="left-tab-btn w-[52px] py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-zinc-400 hover:text-white hover:bg-studio-800/70 transition">
+        <i data-lucide="clock" class="w-4 h-4"></i>
+        <span class="leading-tight text-center">Dự án<br/>gần đây</span>
+      </button>
       <span id="layout-count-badge" class="hidden">2</span>
+    </nav>
 
-      <!-- TAB 1: LAYOUT LIBRARY -->
+    <!-- LEFT DRAWER PANEL: THƯ VIỆN LAYOUT + KHO ẢNH -->
+    <aside id="left-sidebar" tabindex="0" style="width: 288px;" class="min-w-[240px] max-w-[460px] bg-studio-900 border-r border-studio-800 flex flex-col shrink-0 z-10 focus:outline-none">
+
+      <!-- PANEL 1: LAYOUT LIBRARY -->
       <div id="panel-layouts" class="flex-1 flex flex-col overflow-hidden">
-        <!-- Upload PSD Zone -->
-        <div class="p-3 border-b border-studio-800 shrink-0">
-          <label id="psd-dropzone" class="flex flex-col items-center justify-center p-2.5 border-2 border-dashed border-studio-700 hover:border-indigo-500 rounded-xl bg-studio-850/60 hover:bg-indigo-500/5 cursor-pointer transition group">
-            <div class="flex items-center gap-2 text-xs font-medium text-zinc-300 group-hover:text-indigo-300">
-              <i data-lucide="file-plus-2" class="w-4 h-4 text-indigo-400"></i>
-              <span>Tải lên file .PSD mới</span>
-            </div>
-            <span class="text-[11px] text-zinc-500 mt-0.5">Kéo thả hoặc chọn hàng loạt file PSD</span>
+        <!-- Header -->
+        <div class="px-3 py-2.5 border-b border-studio-800 flex items-center justify-between shrink-0">
+          <span class="text-xs font-semibold text-white">Thư viện Layout</span>
+          <label id="psd-dropzone" title="Tải file .PSD mới" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/30 text-[10px] font-semibold text-indigo-200 cursor-pointer transition">
+            <i data-lucide="file-plus-2" class="w-3 h-3"></i>
+            <span>+ Tải PSD</span>
             <input type="file" id="input-psd-upload" accept=".psd" multiple class="hidden" />
           </label>
         </div>
 
-        <!-- Search, Sort, View Mode, Favorites & Filter Tags -->
-        <div class="p-3 space-y-2 border-b border-studio-800 shrink-0">
+        <!-- Search & Compact Filters -->
+        <div class="p-2.5 space-y-2 border-b border-studio-800 shrink-0">
           <div class="flex items-center gap-1.5">
             <div class="relative flex-1 min-w-0">
               <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
-              <input type="text" id="layout-search" placeholder="Tìm tên layout..." class="w-full bg-studio-850 border border-studio-700 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-indigo-500" />
+              <input type="text" id="layout-search" placeholder="Tìm kiếm layout..." class="w-full bg-studio-950 border border-studio-700/80 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-indigo-500" />
             </div>
-            <button id="btn-filter-favorites" title="Xem danh sách layout yêu thích" class="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-studio-700 bg-studio-850 text-zinc-400 hover:text-rose-300 text-[11px] font-medium transition shrink-0">
-              <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+            <button id="btn-filter-favorites" title="Lọc layout yêu thích" class="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-studio-700 bg-studio-850 text-zinc-400 hover:text-rose-300 text-[11px] font-medium transition shrink-0">
+              <i data-lucide="heart" class="w-3 h-3"></i>
               <span id="fav-count-badge" class="font-mono text-[10px]">0</span>
             </button>
-            <!-- View Mode Switcher -->
-            <div class="flex bg-studio-850 p-0.5 rounded-lg border border-studio-700 shrink-0">
-              <button data-view="grid2" title="Lưới 2 cột" class="layout-view-btn active p-1.5 rounded-md bg-studio-700 text-white transition">
-                <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-              </button>
-              <button data-view="grid3" title="Lưới thu gọn 3 cột" class="layout-view-btn p-1.5 rounded-md text-zinc-400 hover:text-white transition">
-                <i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i>
-              </button>
-              <button data-view="list" title="Danh sách chi tiết" class="layout-view-btn p-1.5 rounded-md text-zinc-400 hover:text-white transition">
-                <i data-lucide="list" class="w-3.5 h-3.5"></i>
-              </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1">
+            <select id="layout-sort-select" class="bg-studio-850 border border-studio-700/80 rounded-lg px-1.5 py-1 text-[10px] text-zinc-300 focus:outline-none focus:border-indigo-500">
+              <option value="newest">Mới nhất</option>
+              <option value="name-asc">Tên A→Z</option>
+              <option value="frames-desc">Nhiều khung</option>
+              <option value="frames-asc">Ít khung</option>
+            </select>
+            <select id="layout-frame-filter" class="bg-studio-850 border border-studio-700/80 rounded-lg px-1.5 py-1 text-[10px] text-zinc-300 focus:outline-none focus:border-indigo-500">
+              <option value="ALL">Số ảnh</option>
+              <option value="1">1 ảnh</option>
+              <option value="2-3">2–3 ảnh</option>
+              <option value="4+">4+ ảnh</option>
+            </select>
+            <div class="flex bg-studio-850 p-0.5 rounded-lg border border-studio-700/80 justify-around">
+              <button data-view="grid2" title="Lưới 2 cột" class="layout-view-btn active p-1 rounded bg-studio-700 text-white transition"><i data-lucide="layout-grid" class="w-3 h-3"></i></button>
+              <button data-view="grid3" title="Lưới 3 cột" class="layout-view-btn p-1 rounded text-zinc-400 hover:text-white transition"><i data-lucide="grid-3x3" class="w-3 h-3"></i></button>
+              <button data-view="list" title="Danh sách" class="layout-view-btn p-1 rounded text-zinc-400 hover:text-white transition"><i data-lucide="list" class="w-3 h-3"></i></button>
             </div>
           </div>
 
-          <!-- Sort & Frame Count Filter Row -->
-          <div class="grid grid-cols-2 gap-1.5">
-            <select id="layout-sort-select" class="bg-studio-850 border border-studio-700 rounded-lg px-2 py-1 text-[11px] text-zinc-300 focus:outline-none focus:border-indigo-500">
-              <option value="newest">Sắp xếp: Mới nhất</option>
-              <option value="name-asc">Tên: A → Z</option>
-              <option value="frames-desc">Nhiều khung nhất</option>
-              <option value="frames-asc">Ít khung nhất</option>
-            </select>
-            <select id="layout-frame-filter" class="bg-studio-850 border border-studio-700 rounded-lg px-2 py-1 text-[11px] text-zinc-300 focus:outline-none focus:border-indigo-500">
-              <option value="ALL">Số khung: Tất cả</option>
-              <option value="1">1 khung ảnh</option>
-              <option value="2-3">2 – 3 khung ảnh</option>
-              <option value="4+">4+ khung ảnh</option>
-            </select>
-          </div>
-
-          <!-- Layout Groups Bar -->
-          <div class="pt-1 border-t border-studio-800/80 space-y-1.5">
-            <div class="flex items-center justify-between gap-1.5">
-              <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1">
-                <i data-lucide="folder-kanban" class="w-3 h-3 text-indigo-400"></i>
-                <span>Nhóm Layout</span>
-              </span>
-              <div class="flex items-center gap-1">
-                <button id="btn-create-group" title="Tạo nhóm layout mới" class="flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/30 text-[10px] font-semibold text-indigo-200 transition">
-                  <i data-lucide="folder-plus" class="w-3 h-3"></i>
-                  <span>Tạo nhóm</span>
-                </button>
-                <button id="btn-manage-groups" title="Đổi tên / Xóa nhóm" class="p-1 rounded-md bg-studio-850 hover:bg-studio-700 text-zinc-400 hover:text-white transition">
-                  <i data-lucide="settings-2" class="w-3 h-3"></i>
-                </button>
-              </div>
+          <!-- Orientation Tags & Groups -->
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex flex-wrap gap-1" id="layout-tags-filter">
+              <button data-tag="ALL" class="tag-chip active px-2 py-0.5 rounded-md text-[10px] font-medium bg-indigo-600 text-white">Tất cả</button>
+              <button data-tag="Dọc" class="tag-chip px-2 py-0.5 rounded-md text-[10px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200">Dọc</button>
+              <button data-tag="Ngang" class="tag-chip px-2 py-0.5 rounded-md text-[10px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200">Ngang</button>
+              <button data-tag="Vuông" class="tag-chip px-2 py-0.5 rounded-md text-[10px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200">Vuông</button>
             </div>
-            <div id="layout-groups-chips" class="flex flex-wrap gap-1 max-h-16 overflow-y-auto"></div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button id="btn-create-group" title="Tạo nhóm layout" class="p-1 rounded hover:bg-studio-800 text-indigo-300"><i data-lucide="folder-plus" class="w-3 h-3"></i></button>
+              <button id="btn-manage-groups" title="Quản lý nhóm" class="p-1 rounded hover:bg-studio-800 text-zinc-400 hover:text-white"><i data-lucide="settings-2" class="w-3 h-3"></i></button>
+            </div>
           </div>
+          <div id="layout-groups-chips" class="flex flex-wrap gap-1 max-h-12 overflow-y-auto"></div>
+        </div>
 
-          <!-- Orientation Tags -->
-          <div class="flex flex-wrap gap-1" id="layout-tags-filter">
-            <button data-tag="ALL" class="tag-chip active px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-600 text-white">Tất cả</button>
-            <button data-tag="Dọc" class="tag-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200">Dọc</button>
-            <button data-tag="Ngang" class="tag-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200">Ngang</button>
-            <button data-tag="Vuông" class="tag-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-studio-800 text-zinc-400 hover:text-zinc-200">Vuông</button>
-          </div>
-
-          <div class="text-[10px] text-zinc-500 flex items-center justify-between pt-0.5">
-            <span>Bấm vào tên layout để đổi tên</span>
-            <span>Ctrl+A chọn tất cả</span>
+        <!-- Batch Selection Bar -->
+        <div id="library-batch-bar" class="hidden px-2.5 py-1.5 bg-violet-950/60 border-b border-violet-500/30 flex items-center justify-between gap-1 text-[10px] shrink-0">
+          <span id="library-selected-count" class="text-violet-200 font-semibold truncate">Đã chọn 0</span>
+          <div class="flex items-center gap-1">
+            <button id="btn-batch-favorite" class="p-1 rounded bg-rose-600/20 text-rose-300 hover:bg-rose-600 hover:text-white"><i data-lucide="heart" class="w-3 h-3"></i></button>
+            <button id="btn-batch-assign-group" class="px-1.5 py-0.5 rounded bg-violet-600 text-white font-semibold">Xếp nhóm</button>
+            <button id="btn-batch-delete-templates" class="p-1 rounded bg-rose-600/25 text-rose-300 hover:bg-rose-600 hover:text-white"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+            <button id="btn-batch-clear-selection" class="p-1 rounded text-zinc-400 hover:text-white"><i data-lucide="x" class="w-3 h-3"></i></button>
           </div>
         </div>
 
-        <!-- Batch Selection Toolbar -->
-        <div id="library-batch-bar" class="hidden px-3 py-2 bg-purple-950/60 border-b border-purple-500/30 flex items-center justify-between gap-1.5 text-[11px] shrink-0">
-          <div class="flex items-center gap-1.5 text-purple-200 font-semibold truncate">
-            <i data-lucide="check-square" class="w-3.5 h-3.5 text-purple-400 shrink-0"></i>
-            <span id="library-selected-count">Đã chọn 0 mẫu</span>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button id="btn-batch-favorite" title="Thêm/Bỏ yêu thích các mẫu đã chọn" class="p-1 rounded-md bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white transition">
-              <i data-lucide="heart" class="w-3.5 h-3.5"></i>
-            </button>
-            <button id="btn-batch-assign-group" title="Tạo nhóm hoặc chuyển các mẫu đã chọn vào nhóm" class="px-2 py-1 rounded-md bg-purple-600 hover:bg-purple-500 text-white font-semibold transition">
-              Xếp nhóm
-            </button>
-            <button id="btn-batch-delete-templates" title="Xóa các mẫu PSD đã chọn" class="p-1 rounded-md bg-rose-600/25 hover:bg-rose-600 text-rose-300 hover:text-white transition">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
-            <button id="btn-batch-clear-selection" title="Bỏ chọn (Esc)" class="p-1 rounded-md hover:bg-studio-800 text-zinc-400 hover:text-white transition">
-              <i data-lucide="x" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Templates Scrollable Container -->
-        <div id="templates-scroll-area" class="flex-1 overflow-y-auto p-3 space-y-3">
-          <div id="templates-list" class="grid grid-cols-2 gap-3 content-start"></div>
+        <!-- Templates List -->
+        <div id="templates-scroll-area" class="flex-1 overflow-y-auto p-2.5 space-y-2.5">
+          <div id="templates-list" class="grid grid-cols-2 gap-2.5 content-start"></div>
           <div id="templates-load-more-wrap" class="hidden pt-1 pb-2 text-center">
-            <button id="btn-load-more-templates" class="w-full py-2 px-3 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs font-medium text-indigo-300 transition">
+            <button id="btn-load-more-templates" class="w-full py-1.5 px-3 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[11px] font-medium text-indigo-300 transition">
               Tải thêm mẫu layout...
             </button>
           </div>
         </div>
       </div>
 
-      <!-- TAB 2: PHOTO BIN -->
+      <!-- PANEL 2: PHOTO BIN -->
       <div id="panel-photos" class="hidden flex-1 flex-col overflow-hidden">
-        <div class="p-3 border-b border-studio-800 space-y-2 shrink-0">
-          <label id="photo-dropzone" class="flex flex-col items-center justify-center p-3 border-2 border-dashed border-studio-700 hover:border-emerald-500 rounded-xl bg-studio-850/60 hover:bg-emerald-500/5 cursor-pointer transition">
-            <div class="flex items-center gap-2 text-xs font-medium text-zinc-300">
-              <i data-lucide="image-plus" class="w-4 h-4 text-emerald-400"></i>
-              <span>Thêm ảnh vào kho (JPG, PNG, WEBP)</span>
-            </div>
-            <span class="text-[11px] text-zinc-500 mt-0.5">Hỗ trợ chọn hàng loạt nhiều ảnh</span>
+        <div class="px-3 py-2.5 border-b border-studio-800 flex items-center justify-between shrink-0">
+          <span class="text-xs font-semibold text-white">Kho ảnh</span>
+          <label id="photo-dropzone" class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white text-[11px] font-semibold cursor-pointer shadow transition">
+            <i data-lucide="upload" class="w-3 h-3"></i>
+            <span>Tải ảnh lên</span>
             <input type="file" id="input-photos-upload" accept="image/jpeg,image/png,image/webp" multiple class="hidden" />
           </label>
+        </div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-autofill-sidebar" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow transition">
-              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
-              <span>Random Auto-Fill</span>
+        <div class="p-2.5 border-b border-studio-800 space-y-2 shrink-0">
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-autofill-sidebar" class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold transition">
+              <i data-lucide="shuffle" class="w-3 h-3"></i>
+              <span>Tự động ghép</span>
             </button>
-            <button id="btn-clear-frames" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-zinc-300 text-xs font-medium transition">
-              <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+            <button id="btn-clear-frames" class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-studio-800 hover:bg-studio-700 text-zinc-300 text-[11px] font-medium transition">
+              <i data-lucide="eraser" class="w-3 h-3"></i>
               <span>Xóa ảnh khung</span>
             </button>
           </div>
+          <div class="flex items-center justify-between text-[10px] text-zinc-400">
+            <span>Kéo ảnh thả vào khung</span>
+            <button id="btn-clear-bin" class="text-rose-400 hover:underline">Dọn kho</button>
+          </div>
         </div>
 
-        <div class="px-3 py-2 bg-studio-950/50 border-b border-studio-800 flex items-center justify-between text-[11px] text-zinc-400 shrink-0">
-          <span>Click hoặc kéo ảnh thả vào khung</span>
-          <button id="btn-clear-bin" class="text-rose-400 hover:underline">Dọn kho</button>
-        </div>
-
-        <div id="photo-bin-grid" class="flex-1 overflow-y-auto p-3 grid grid-cols-3 gap-2 content-start"></div>
+        <div id="photo-bin-grid" class="flex-1 overflow-y-auto p-2.5 grid grid-cols-3 gap-2 content-start"></div>
       </div>
     </aside>
 
-    <!-- RESIZER: LEFT SIDEBAR <-> WORKSPACE -->
-    <div id="resizer-left" title="Kéo để mở rộng / thu gọn Thư viện & Kho ảnh" class="resizer-v"></div>
+    <!-- RESIZER LEFT -->
+    <div id="resizer-left" class="resizer-v"></div>
 
-    <!-- CENTER COLUMN: CANVAS EDITOR + ALBUM PAGE MANAGER -->
-    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
-    <!-- CENTER WORKSPACE: CANVAS EDITOR -->
-    <section id="workspace-container" class="flex-1 relative canvas-workspace-bg flex items-center justify-center overflow-hidden min-w-0 min-h-0">
+    <!-- CENTER WORKSPACE WITH RULERS & FLOATING TOOLBAR -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-studio-950">
+      <!-- Top Ruler -->
+      <div class="ruler-top shrink-0">
+        <span>0</span><span>500</span><span>1000</span><span>1500</span><span>2000</span>
+      </div>
 
-      <!-- Top Floating Status Banners (Cleanly stacked without overlap) -->
-      <div class="pointer-events-none absolute top-3 inset-x-4 z-20 flex flex-col items-center gap-1.5">
-        <div id="inner-pan-banner" class="pointer-events-auto hidden bg-indigo-600 text-white px-4 py-1.5 rounded-full shadow-xl flex items-center gap-2.5 text-xs font-medium max-w-full">
-          <i data-lucide="move" class="w-3.5 h-3.5 animate-pulse shrink-0"></i>
-          <span class="truncate">Đang chỉnh vị trí ảnh trong khung: Kéo chuột để di chuyển ảnh</span>
-          <button id="btn-exit-inner-pan" class="bg-black/25 hover:bg-black/40 px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0">Xong</button>
+      <div class="flex-1 flex min-h-0 overflow-hidden">
+        <!-- Left Ruler -->
+        <div class="ruler-left shrink-0">
+          <span>0</span><span>500</span><span>1000</span><span>1500</span>
         </div>
 
-        <div id="workspace-pan-banner" class="pointer-events-auto hidden bg-amber-600 text-white px-4 py-1.5 rounded-full shadow-xl flex items-center gap-2.5 text-xs font-medium max-w-full">
-          <i data-lucide="hand" class="w-3.5 h-3.5 shrink-0"></i>
-          <span class="truncate">Chế độ Kéo xem (V): Kéo chuột để di chuyển layout • Lăn chuột để Zoom</span>
-          <button id="btn-exit-workspace-pan" class="bg-black/25 hover:bg-black/40 px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0">Tắt (V)</button>
-        </div>
-      </div>
+        <!-- Canvas Viewport -->
+        <section id="workspace-container" class="flex-1 relative canvas-workspace-bg flex items-center justify-center overflow-hidden min-w-0 min-h-0">
 
-      <!-- Canvas Wrapper -->
-      <div id="canvas-wrapper" class="relative shadow-2xl shadow-black/80 ring-1 ring-white/10 will-change-transform">
-        <div id="safe-area-overlay" class="hidden pointer-events-none absolute inset-[5%] border border-dashed border-cyan-400/70 z-10"><span class="absolute top-1 left-1.5 text-[9px] font-mono text-cyan-300/90 bg-black/60 px-1 rounded">SAFE AREA</span></div>
-        <canvas id="studio-canvas"></canvas>
-      </div>
+          <!-- Floating Canvas Quick Toolbar (Concept Style) -->
+          <div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 pointer-events-none">
+            <div class="pointer-events-auto bg-studio-900/95 backdrop-blur-md border border-studio-700/80 p-1 rounded-xl shadow-xl flex items-center gap-0.5">
+              <button id="btn-tool-select" title="Công cụ Chọn (Esc)" class="p-1.5 rounded-lg bg-indigo-600 text-white transition">
+                <i data-lucide="mouse-pointer-2" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="btn-toggle-hand" title="Kéo xem layout (Phím V hoặc Space)" class="p-1.5 rounded-lg hover:bg-studio-800 text-zinc-300 transition">
+                <i data-lucide="hand" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="btn-tool-crop-frame" title="Chỉnh vùng hiển thị ảnh trong khung" class="p-1.5 rounded-lg hover:bg-studio-800 text-zinc-300 transition">
+                <i data-lucide="crop" class="w-3.5 h-3.5"></i>
+              </button>
+              <div class="w-[1px] h-4 bg-studio-700 mx-0.5"></div>
+              <button id="btn-toggle-safe-area" title="Hiển thị vùng an toàn in ấn (5%)" class="p-1.5 rounded-lg hover:bg-studio-800 text-zinc-300 transition">
+                <i data-lucide="grid-2x2" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="btn-tool-duplicate-quick" title="Nhân bản đối tượng (Ctrl+D)" class="p-1.5 rounded-lg hover:bg-studio-800 text-zinc-300 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="btn-tool-delete-quick" title="Xóa đối tượng đang chọn (Del)" class="p-1.5 rounded-lg hover:bg-rose-600/25 text-zinc-300 hover:text-rose-300 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
 
-      <!-- Bottom Floating Pan & Zoom Viewport Controls -->
-      <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 bg-studio-900/95 backdrop-blur-md border border-studio-700/80 px-2.5 py-1.5 rounded-full shadow-xl flex items-center gap-1.5">
-        <button id="btn-toggle-hand" title="Bật/Tắt Kéo xem layout (Phím V hoặc giữ Space + Kéo)" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full hover:bg-studio-700 text-zinc-300 text-[11px] font-medium transition">
-          <i data-lucide="hand" class="w-3.5 h-3.5"></i>
-          <span>Kéo xem (V)</span>
-        </button>
-        <div class="w-[1px] h-4 bg-studio-700"></div>
-        <button id="btn-zoom-out" title="Thu nhỏ vùng nhìn" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-300 transition">
-          <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
-        </button>
-        <button id="zoom-level-text" title="Nhấn để đặt về 100%" class="text-xs font-mono text-zinc-200 min-w-[48px] text-center hover:text-indigo-300 transition">100%</button>
-        <button id="btn-zoom-in" title="Phóng to vùng nhìn" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-300 transition">
-          <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
-        </button>
-        <div class="w-[1px] h-4 bg-studio-700"></div>
-        <button id="btn-zoom-fit" title="Căn giữa & Vừa màn hình (Phím 0)" class="flex items-center gap-1 px-2.5 py-1 rounded-full hover:bg-studio-700 text-[11px] font-medium text-zinc-300 transition">
-          <i data-lucide="maximize-2" class="w-3 h-3"></i>
-          <span>Vừa khung</span>
-        </button>
-        <div class="w-[1px] h-4 bg-studio-700"></div>
-        <button id="btn-toggle-safe-area" title="Bật/Tắt vùng an toàn in ấn (5%)" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-400 hover:text-indigo-300 transition">
-          <i data-lucide="scan" class="w-3.5 h-3.5"></i>
-        </button>
-        <button id="btn-toggle-fullscreen" title="Toàn màn hình (F11)" class="p-1.5 rounded-full hover:bg-studio-700 text-zinc-400 hover:text-white transition">
-          <i data-lucide="expand" class="w-3.5 h-3.5"></i>
-        </button>
-      </div>
+            <!-- Status Banners -->
+            <div id="inner-pan-banner" class="pointer-events-auto hidden bg-indigo-600 text-white px-3.5 py-1 rounded-full shadow-xl flex items-center gap-2 text-[11px] font-medium">
+              <i data-lucide="move" class="w-3 h-3 animate-pulse"></i>
+              <span>Đang chỉnh vị trí ảnh trong khung: Kéo chuột để di chuyển</span>
+              <button id="btn-exit-inner-pan" class="bg-black/25 hover:bg-black/40 px-2 py-0.5 rounded-full text-[10px] font-semibold">Xong</button>
+            </div>
+            <div id="workspace-pan-banner" class="pointer-events-auto hidden bg-amber-600 text-white px-3.5 py-1 rounded-full shadow-xl flex items-center gap-2 text-[11px] font-medium">
+              <i data-lucide="hand" class="w-3 h-3"></i>
+              <span>Chế độ Kéo xem (V): Kéo để di chuyển • Lăn chuột để Zoom</span>
+              <button id="btn-exit-workspace-pan" class="bg-black/25 hover:bg-black/40 px-2 py-0.5 rounded-full text-[10px] font-semibold">Tắt</button>
+            </div>
+          </div>
 
-      <!-- Shortcut Hint -->
-      <div class="hidden xl:flex absolute bottom-4 right-4 z-10 text-[10px] text-zinc-500 bg-studio-950/75 border border-studio-800/80 px-2.5 py-1 rounded-full pointer-events-none">
-        Phím <span class="text-zinc-300 font-mono mx-1">V</span> Kéo xem • <span class="text-zinc-300 font-mono mx-1">Ctrl+A</span> chọn mẫu thư viện
+          <!-- Canvas Wrapper -->
+          <div id="canvas-wrapper" class="relative shadow-2xl shadow-black/90 ring-1 ring-white/10 will-change-transform">
+            <div id="safe-area-overlay" class="hidden pointer-events-none absolute inset-[5%] border border-dashed border-cyan-400/75 z-10">
+              <span class="absolute top-1 left-1.5 text-[9px] font-mono text-cyan-300 bg-black/60 px-1 rounded">SAFE AREA 5%</span>
+            </div>
+            <canvas id="studio-canvas"></canvas>
+          </div>
+        </section>
       </div>
-    </section>
-
-    <!-- ALBUM PAGE MANAGER DOCK (MULTI-PAGE ALBUM) -->
-    <div id="album-page-manager" class="h-[112px] bg-studio-900 border-t border-studio-700 flex items-center px-3 gap-3 shrink-0 z-20">
-      <!-- Page Manager Controls -->
-      <div class="flex flex-col justify-between h-[86px] w-[142px] shrink-0 border-r border-studio-800 pr-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold text-white flex items-center gap-1.5">
-            <i data-lucide="book-open" class="w-3.5 h-3.5 text-indigo-400"></i>
-            <span>Album (<span id="album-page-count">1</span>)</span>
-          </span>
-          <span id="album-selected-pages-badge" class="hidden text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 font-mono">0</span>
-        </div>
-        <div class="grid grid-cols-2 gap-1">
-          <button id="btn-page-add" title="Tạo trang mới" class="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-semibold transition">
-            <i data-lucide="plus" class="w-3 h-3"></i>
-            <span>Thêm</span>
-          </button>
-          <button id="btn-page-duplicate" title="Nhân bản trang hiện tại" class="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-zinc-200 text-[10px] font-medium transition">
-            <i data-lucide="copy" class="w-3 h-3"></i>
-            <span>Nhân bản</span>
-          </button>
-        </div>
-        <button id="btn-page-export-album" title="Mở tùy chọn xuất nhiều trang / toàn bộ album" class="w-full py-1 px-2 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[10px] font-medium text-indigo-300 flex items-center justify-center gap-1 transition">
-          <i data-lucide="files" class="w-3 h-3"></i>
-          <span>Xuất Album / PDF</span>
-        </button>
-      </div>
-
-      <!-- Horizontal Scrollable Pages Strip -->
-      <div id="album-pages-strip" class="flex-1 flex items-center gap-2.5 overflow-x-auto h-full py-2"></div>
-    </div>
     </div>
 
-    <!-- RESIZER: WORKSPACE <-> RIGHT SIDEBAR -->
-    <div id="resizer-right" title="Kéo để mở rộng / thu gọn bảng Chỉnh sửa & Danh sách Layer" class="resizer-v"></div>
+    <!-- RESIZER RIGHT -->
+    <div id="resizer-right" class="resizer-v"></div>
 
-    <!-- RIGHT SIDEBAR: CONTEXTUAL INSPECTOR & LAYERS -->
-    <aside id="right-sidebar" style="width: 320px;" class="min-w-[260px] max-w-[540px] bg-studio-900 border-l border-studio-800 flex flex-col shrink-0 z-10">
+    <!-- RIGHT SIDEBAR: CONTEXTUAL INSPECTOR & LAYERS (CONCEPT 3-TAB STYLE) -->
+    <aside id="right-sidebar" style="width: 304px;" class="min-w-[260px] max-w-[460px] bg-studio-900 border-l border-studio-800 flex flex-col shrink-0 z-10">
+      <!-- Top 3 Tabs Header -->
+      <div class="grid grid-cols-3 border-b border-studio-800 bg-studio-900 shrink-0 text-xs">
+        <button data-rtab="props" class="right-tab-btn active py-2.5 flex items-center justify-center gap-1.5 font-semibold text-white border-b-2 border-indigo-500 transition">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span>Thuộc tính</span>
+        </button>
+        <button data-rtab="text" class="right-tab-btn py-2.5 flex items-center justify-center gap-1.5 font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+          <i data-lucide="type" class="w-3.5 h-3.5"></i>
+          <span>Chữ</span>
+        </button>
+        <button data-rtab="layers" class="right-tab-btn py-2.5 flex items-center justify-center gap-1.5 font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>Layer</span>
+        </button>
+      </div>
 
-      <!-- Top Half: Contextual Properties Inspector -->
+      <!-- Inspector Pane -->
       <div id="right-inspector-pane" class="flex-1 min-h-[160px] flex flex-col overflow-hidden">
-        <div class="px-4 py-2.5 bg-studio-950/60 border-b border-studio-800 flex items-center justify-between shrink-0">
-          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-            <i data-lucide="sliders" class="w-3.5 h-3.5 text-indigo-400"></i>
-            <span id="inspector-title">Thuộc tính đối tượng</span>
-          </span>
-        </div>
+        <span id="inspector-title" class="hidden">Thuộc tính đối tượng</span>
 
-        <div id="inspector-content" class="flex-1 overflow-y-auto p-4 space-y-4">
+        <div id="inspector-content" class="flex-1 overflow-y-auto p-3.5 space-y-3.5">
           <div id="inspector-empty" class="h-full flex flex-col items-center justify-center text-center text-zinc-500 py-8">
-            <i data-lucide="mouse-pointer-click" class="w-8 h-8 mb-2 opacity-40"></i>
-            <p class="text-xs">Chọn một khung ảnh, văn bản hoặc layer trên Canvas để chỉnh sửa</p>
+            <i data-lucide="mouse-pointer-click" class="w-7 h-7 mb-2 opacity-40"></i>
+            <p class="text-xs">Chọn khung ảnh, chữ hoặc layer trên Canvas để chỉnh sửa</p>
           </div>
 
           <!-- PHOTO FRAME INSPECTOR -->
-          <div id="inspector-frame" class="hidden space-y-4">
-            <div class="flex items-center justify-between bg-studio-850 p-2.5 rounded-xl border border-studio-800">
-              <div>
-                <div class="text-xs font-semibold text-white" id="frame-prop-name">Khung ảnh 1</div>
-                <div class="text-[11px] text-zinc-400" id="frame-prop-status">Chưa có ảnh</div>
-              </div>
-              <div class="flex gap-1.5">
-                <label class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium cursor-pointer transition">
-                  <span>Thay ảnh</span>
-                  <input type="file" id="input-replace-frame-photo" accept="image/*" class="hidden" />
-                </label>
-                <button id="btn-remove-frame-photo" title="Xóa ảnh khỏi khung" class="p-1.5 rounded-lg bg-studio-700 hover:bg-rose-600 text-zinc-200 transition">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
+          <div id="inspector-frame" class="hidden space-y-3.5">
+            <div class="text-xs font-semibold text-white flex items-center justify-between">
+              <span id="frame-prop-name">Thuộc tính ảnh</span>
+              <span id="frame-prop-status" class="text-[10px] font-normal text-zinc-400">Khung trống</span>
             </div>
 
-            <div id="frame-image-controls" class="space-y-3.5">
-              <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <i data-lucide="contrast" class="w-4 h-4 text-zinc-300"></i>
-                  <div>
-                    <div class="text-xs font-medium text-zinc-200">Ảnh đen trắng (B&W)</div>
-                    <div class="text-[10px] text-zinc-500">Chuyển sang thang độ xám cổ điển</div>
-                  </div>
-                </div>
-                <input type="checkbox" id="toggle-img-bw" class="accent-indigo-500 w-4 h-4 rounded cursor-pointer" />
-              </div>
-
-              <button id="btn-toggle-inner-pan" class="w-full py-2 px-3 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-200 text-xs font-semibold flex items-center justify-center gap-2 transition">
-                <i data-lucide="move" class="w-3.5 h-3.5"></i>
-                <span id="label-toggle-inner-pan">Kéo chỉnh vị trí ảnh trong khung</span>
+            <!-- Action buttons (Concept style) -->
+            <div class="grid grid-cols-2 gap-2">
+              <label class="py-2 px-2.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-zinc-200 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition">
+                <i data-lucide="image-up" class="w-3.5 h-3.5 text-indigo-400"></i>
+                <span>Thay ảnh</span>
+                <input type="file" id="input-replace-frame-photo" accept="image/*" class="hidden" />
+              </label>
+              <button id="btn-toggle-inner-pan" class="py-2 px-2.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-zinc-200 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="crop" class="w-3.5 h-3.5 text-indigo-400"></i>
+                <span id="label-toggle-inner-pan">Cắt ảnh</span>
               </button>
+            </div>
 
-              <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800 space-y-2.5">
-                <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-medium text-zinc-400">Căn vị trí ảnh (9 hướng)</span>
-                  <div class="flex gap-1">
-                    <button id="btn-img-fit-width" title="Vừa chiều rộng khung" class="px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-medium text-zinc-300 border border-studio-700 transition">Vừa rộng</button>
-                    <button id="btn-img-fit-height" title="Vừa chiều cao khung" class="px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-medium text-zinc-300 border border-studio-700 transition">Vừa cao</button>
-                  </div>
-                </div>
-
-                <div class="flex items-center gap-3">
-                  <div class="grid grid-cols-3 gap-1 bg-studio-900 p-1.5 rounded-lg border border-studio-700 shrink-0">
-                    <button data-align-pos="top-left" title="Trái - Trên" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
-                    <button data-align-pos="top-center" title="Giữa - Trên" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
-                    <button data-align-pos="top-right" title="Phải - Trên" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
-                    <button data-align-pos="center-left" title="Trái - Giữa" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
-                    <button data-align-pos="center-center" title="Chính Giữa" class="btn-img-align w-6 h-6 rounded bg-studio-800 hover:bg-indigo-600 text-indigo-300 hover:text-white flex items-center justify-center transition"><i data-lucide="crosshair" class="w-3 h-3"></i></button>
-                    <button data-align-pos="center-right" title="Phải - Giữa" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
-                    <button data-align-pos="bottom-left" title="Trái - Dưới" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
-                    <button data-align-pos="bottom-center" title="Giữa - Dưới" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
-                    <button data-align-pos="bottom-right" title="Phải - Dưới" class="btn-img-align w-6 h-6 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center transition"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
-                  </div>
-
-                  <div class="flex-1 space-y-2">
-                    <div>
-                      <div class="flex justify-between text-[10px] text-zinc-400 mb-0.5">
-                        <span>Dịch Ngang (X)</span>
-                        <span id="val-img-offset-x" class="font-mono text-zinc-300">0px</span>
-                      </div>
-                      <input type="range" id="slider-img-offset-x" min="-600" max="600" value="0" class="w-full" />
-                    </div>
-                    <div>
-                      <div class="flex justify-between text-[10px] text-zinc-400 mb-0.5">
-                        <span>Dịch Dọc (Y)</span>
-                        <span id="val-img-offset-y" class="font-mono text-zinc-300">0px</span>
-                      </div>
-                      <input type="range" id="slider-img-offset-y" min="-600" max="600" value="0" class="w-full" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
+            <div id="frame-image-controls" class="space-y-3">
+              <!-- Zoom & Rotate -->
               <div>
-                <div class="flex justify-between text-xs mb-1">
-                  <span class="text-zinc-400">Thu phóng ảnh (Zoom)</span>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-zinc-400">Thu phóng (Zoom)</span>
                   <span id="val-img-zoom" class="text-zinc-200 font-mono">100%</span>
                 </div>
                 <input type="range" id="slider-img-zoom" min="20" max="300" value="100" class="w-full" />
               </div>
 
               <div>
-                <div class="flex justify-between text-xs mb-1">
-                  <span class="text-zinc-400">Xoay ảnh (Rotate)</span>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-zinc-400">Xoay</span>
                   <span id="val-img-rotate" class="text-zinc-200 font-mono">0°</span>
                 </div>
                 <input type="range" id="slider-img-rotate" min="-180" max="180" value="0" class="w-full" />
               </div>
 
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <button id="btn-img-flip-h" class="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-studio-800 hover:bg-studio-700 text-xs text-zinc-200 transition">
+              <!-- Flip Horizontal / Vertical -->
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btn-img-flip-h" class="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700/80 text-xs text-zinc-200 transition">
                   <i data-lucide="flip-horizontal" class="w-3.5 h-3.5"></i>
                   <span>Lật ngang</span>
                 </button>
-                <button id="btn-img-flip-v" class="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-studio-800 hover:bg-studio-700 text-xs text-zinc-200 transition">
+                <button id="btn-img-flip-v" class="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700/80 text-xs text-zinc-200 transition">
                   <i data-lucide="flip-vertical" class="w-3.5 h-3.5"></i>
                   <span>Lật dọc</span>
                 </button>
               </div>
 
-              <button id="btn-img-reset-fit" class="w-full py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs text-zinc-300 transition">
-                Căn giữa & Lấp đầy khung (Reset Cover)
-              </button>
+              <!-- 9-direction Align & Offsets -->
+              <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-medium text-zinc-400">Căn vị trí ảnh</span>
+                  <div class="flex gap-1">
+                    <button id="btn-img-fit-width" class="px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] text-zinc-300">Vừa rộng</button>
+                    <button id="btn-img-fit-height" class="px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] text-zinc-300">Vừa cao</button>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <div class="grid grid-cols-3 gap-0.5 bg-studio-950 p-1 rounded-lg border border-studio-800 shrink-0">
+                    <button data-align-pos="top-left" class="btn-img-align w-5 h-5 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center"><span class="w-1 h-1 rounded-full bg-current"></span></button>
+                    <button data-align-pos="top-center" class="btn-img-align w-5 h-5 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center"><span class="w-1 h-1 rounded-full bg-current"></span></button>
+                    <button data-align-pos="top-right" class="btn-img-align w-5 h-5 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center"><span class="w-1 h-1 rounded-full bg-current"></span></button>
+                    <button data-align-pos="center-left" class="btn-img-align w-5 h-5 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center"><span class="w-1 h-1 rounded-full bg-current"></span></button>
+                    <button data-align-pos="center-center" class="btn-img-align w-5 h-5 rounded bg-studio-800 hover:bg-indigo-600 text-indigo-300 hover:text-white flex items-center justify-center"><i data-lucide="crosshair" class="w-2.5 h-2.5"></i></button>
+                    <button data-align-pos="center-right" class="btn-img-align w-5 h-5 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center"><span class="w-1 h-1 rounded-full bg-current"></span></button>
+                    <button data-align-pos="bottom-left" class="btn-img-align w-5 h-5 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center"><span class="w-1 h-1 rounded-full bg-current"></span></button>
+                    <button data-align-pos="bottom-center" class="btn-img-align w-5 h-5 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center"><span class="w-1 h-1 rounded-full bg-current"></span></button>
+                    <button data-align-pos="bottom-right" class="btn-img-align w-5 h-5 rounded hover:bg-indigo-600 text-zinc-400 hover:text-white flex items-center justify-center"><span class="w-1 h-1 rounded-full bg-current"></span></button>
+                  </div>
+                  <div class="flex-1 space-y-1.5">
+                    <div>
+                      <div class="flex justify-between text-[10px] text-zinc-400"><span>Vị trí X</span><span id="val-img-offset-x" class="font-mono text-zinc-300">0px</span></div>
+                      <input type="range" id="slider-img-offset-x" min="-600" max="600" value="0" class="w-full" />
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-[10px] text-zinc-400"><span>Vị trí Y</span><span id="val-img-offset-y" class="font-mono text-zinc-300">0px</span></div>
+                      <input type="range" id="slider-img-offset-y" min="-600" max="600" value="0" class="w-full" />
+                    </div>
+                  </div>
+                </div>
+              </div>
 
-              <p class="text-[11px] text-zinc-500 italic">Mẹo: Chọn khung ảnh trước rồi lăn chuột để Zoom ảnh bên trong khung; nhấn đúp (hoặc giữ Alt + kéo) để chỉnh vùng hiển thị.</p>
+              <!-- Image Effects (Concept Toggle Switch Style) -->
+              <div class="pt-2 border-t border-studio-800 space-y-2.5">
+                <div class="text-xs font-semibold text-white">Hiệu ứng ảnh</div>
+                <div class="flex items-center justify-between text-xs text-zinc-300">
+                  <span class="flex items-center gap-2"><i data-lucide="contrast" class="w-3.5 h-3.5 text-zinc-400"></i> Đen trắng</span>
+                  <label class="studio-switch">
+                    <input type="checkbox" id="toggle-img-bw" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="flex gap-1.5 pt-1">
+                  <button id="btn-img-reset-fit" class="flex-1 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[11px] text-zinc-300 transition">Căn đầy khung</button>
+                  <button id="btn-remove-frame-photo" title="Xóa ảnh khỏi khung" class="px-2.5 py-1.5 rounded-lg bg-rose-600/15 hover:bg-rose-600 text-rose-300 hover:text-white text-[11px] transition">Xóa ảnh</button>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- TEXT INSPECTOR WITH EFFECTS -->
-          <div id="inspector-text" class="hidden space-y-3.5">
+          <!-- TEXT INSPECTOR -->
+          <div id="inspector-text" class="hidden space-y-3">
             <div>
               <label class="block text-[11px] text-zinc-400 mb-1">Nội dung văn bản</label>
-              <textarea id="input-text-content" rows="2" class="w-full bg-studio-850 border border-studio-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-indigo-500"></textarea>
+              <textarea id="input-text-content" rows="2" class="w-full bg-studio-950 border border-studio-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-indigo-500"></textarea>
             </div>
-
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label class="text-[11px] text-zinc-400">Phông chữ (Font)</label>
-                <label class="text-[11px] text-indigo-400 hover:text-indigo-300 cursor-pointer flex items-center gap-1 font-medium">
-                  <i data-lucide="upload" class="w-3 h-3"></i>
-                  <span>Tải font .TTF/.OTF</span>
+                <label class="text-[11px] text-zinc-400">Phông chữ</label>
+                <label class="text-[10px] text-indigo-400 hover:text-indigo-300 cursor-pointer flex items-center gap-1 font-medium">
+                  <i data-lucide="upload" class="w-3 h-3"></i><span>Tải .TTF/.OTF</span>
                   <input type="file" id="input-upload-font" accept=".ttf,.otf,.woff,.woff2" class="hidden" />
                 </label>
               </div>
-              <select id="select-text-font" class="w-full bg-studio-850 border border-studio-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+              <select id="select-text-font" class="w-full bg-studio-850 border border-studio-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
                 <optgroup label="Trend Tiếng Việt & Hiện đại (Sans)">
-                  <option value="Be Vietnam Pro">Be Vietnam Pro (Chuẩn Việt - Trend)</option>
-                  <option value="Plus Jakarta Sans">Plus Jakarta Sans (Editorial Sans - Trend)</option>
-                  <option value="Inter">Inter (Mặc định)</option>
-                  <option value="Montserrat">Montserrat (Hiện đại)</option>
+                  <option value="Be Vietnam Pro">Be Vietnam Pro</option>
+                  <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                  <option value="Inter">Inter</option>
+                  <option value="Montserrat">Montserrat</option>
                 </optgroup>
-                <optgroup label="Trend Editorial & Cổ điển (Serif)">
-                  <option value="Playfair Display">Playfair Display (Lookbook Serif)</option>
-                  <option value="Bodoni Moda">Bodoni Moda (High Fashion - Trend)</option>
-                  <option value="Cormorant Garamond">Cormorant Garamond (Luxury Serif - Trend)</option>
-                  <option value="Lora">Lora (Việt Serif Dễ Đọc)</option>
+                <optgroup label="Editorial & Cổ điển (Serif)">
+                  <option value="Playfair Display">Playfair Display</option>
+                  <option value="Bodoni Moda">Bodoni Moda</option>
+                  <option value="Cormorant Garamond">Cormorant Garamond</option>
+                  <option value="Lora">Lora</option>
                 </optgroup>
-                <optgroup label="Trend Nghệ Thuật & Display (Script / Grotesk)">
-                  <option value="Space Grotesk">Space Grotesk (Tech / Streetwear - Trend)</option>
-                  <option value="Dancing Script">Dancing Script (Thư Pháp Mềm - Trend)</option>
-                  <option value="Pacifico">Pacifico (Brush Display)</option>
+                <optgroup label="Nghệ Thuật & Script">
+                  <option value="Space Grotesk">Space Grotesk</option>
+                  <option value="Dancing Script">Dancing Script</option>
+                  <option value="Pacifico">Pacifico</option>
                   <option value="Georgia">Georgia</option>
                   <option value="Courier New">Courier New</option>
                 </optgroup>
               </select>
             </div>
 
-            <div class="grid grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">Cỡ chữ (px)</label>
-                <input type="number" id="input-text-size" min="8" max="400" value="48" class="w-full bg-studio-850 border border-studio-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                <label class="block text-[10px] text-zinc-400 mb-1">Cỡ chữ (px)</label>
+                <input type="number" id="input-text-size" min="8" max="400" value="48" class="w-full bg-studio-850 border border-studio-700 rounded-lg px-2 py-1.5 text-xs text-white" />
               </div>
               <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">Màu chữ</label>
-                <div class="flex items-center gap-2 bg-studio-850 border border-studio-700 rounded-lg px-2 py-1">
-                  <input type="color" id="input-text-color" value="#ffffff" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
-                  <span id="text-color-hex" class="text-xs font-mono text-zinc-300">#FFFFFF</span>
+                <label class="block text-[10px] text-zinc-400 mb-1">Màu chữ</label>
+                <div class="flex items-center gap-1.5 bg-studio-850 border border-studio-700 rounded-lg px-2 py-1">
+                  <input type="color" id="input-text-color" value="#ffffff" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0" />
+                  <span id="text-color-hex" class="text-[11px] font-mono text-zinc-300">#FFFFFF</span>
                 </div>
               </div>
             </div>
@@ -777,120 +627,74 @@
               </div>
             </div>
 
-            <div class="space-y-2.5 pt-1">
+            <div class="space-y-2">
               <div>
-                <div class="flex justify-between text-[11px] mb-1">
-                  <span class="text-zinc-400">Giãn cách chữ (Letter Spacing)</span>
-                  <span id="val-letter-spacing" class="text-zinc-300 font-mono">0</span>
-                </div>
+                <div class="flex justify-between text-[10px] mb-0.5"><span class="text-zinc-400">Giãn chữ</span><span id="val-letter-spacing" class="text-zinc-300 font-mono">0</span></div>
                 <input type="range" id="slider-letter-spacing" min="-100" max="800" step="10" value="0" class="w-full" />
               </div>
               <div>
-                <div class="flex justify-between text-[11px] mb-1">
-                  <span class="text-zinc-400">Chiều cao dòng (Line Height)</span>
-                  <span id="val-line-height" class="text-zinc-300 font-mono">1.2</span>
-                </div>
+                <div class="flex justify-between text-[10px] mb-0.5"><span class="text-zinc-400">Chiều cao dòng</span><span id="val-line-height" class="text-zinc-300 font-mono">1.2</span></div>
                 <input type="range" id="slider-line-height" min="0.7" max="2.5" step="0.05" value="1.2" class="w-full" />
               </div>
             </div>
 
-            <!-- TEXT EFFECTS SECTION -->
-            <div class="pt-3 border-t border-studio-800 space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-300 flex items-center gap-1.5">
-                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                  <span>Hiệu ứng chữ</span>
-                </span>
+            <!-- Text Presets & Effects -->
+            <div class="pt-2 border-t border-studio-800 space-y-2.5">
+              <div class="grid grid-cols-3 gap-1">
+                <button data-preset="none" class="btn-text-preset py-1 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[10px] text-zinc-300">Gốc</button>
+                <button data-preset="soft-shadow" class="btn-text-preset py-1 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[10px] text-zinc-200">Bóng mềm</button>
+                <button data-preset="hard-3d" class="btn-text-preset py-1 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[10px] text-zinc-200">Nổi 3D</button>
+                <button data-preset="outline" class="btn-text-preset py-1 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[10px] text-zinc-200">Viền nổi</button>
+                <button data-preset="neon" class="btn-text-preset py-1 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[10px] text-cyan-300">Neon</button>
+                <button data-preset="highlight" class="btn-text-preset py-1 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[10px] text-amber-300">Nền nổi</button>
               </div>
 
-              <div class="grid grid-cols-3 gap-1.5">
-                <button data-preset="none" class="btn-text-preset py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[11px] text-zinc-300 transition">Gốc</button>
-                <button data-preset="soft-shadow" class="btn-text-preset py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[11px] text-zinc-200 transition">Bóng mềm</button>
-                <button data-preset="hard-3d" class="btn-text-preset py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[11px] text-zinc-200 transition">Nổi 3D</button>
-                <button data-preset="outline" class="btn-text-preset py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[11px] text-zinc-200 transition">Viền nổi</button>
-                <button data-preset="neon" class="btn-text-preset py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[11px] text-cyan-300 transition">Neon Glow</button>
-                <button data-preset="highlight" class="btn-text-preset py-1.5 px-2 rounded-lg bg-studio-850 hover:bg-studio-700 border border-studio-700 text-[11px] text-amber-300 transition">Nền nổi</button>
-              </div>
-
-              <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800 space-y-2.5">
-                <label class="flex items-center justify-between cursor-pointer">
-                  <span class="text-xs font-medium text-zinc-200">Đổ bóng (Drop Shadow)</span>
-                  <input type="checkbox" id="toggle-text-shadow" class="accent-indigo-500 w-4 h-4 rounded cursor-pointer" />
-                </label>
-
-                <div id="text-shadow-controls" class="space-y-2 pt-1 opacity-40 pointer-events-none transition">
-                  <div class="grid grid-cols-2 gap-2">
-                    <div>
-                      <span class="block text-[10px] text-zinc-400 mb-1">Màu bóng</span>
-                      <div class="flex items-center gap-1.5 bg-studio-900 border border-studio-700 rounded-lg px-2 py-1">
-                        <input type="color" id="input-shadow-color" value="#000000" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0" />
-                        <span id="shadow-color-hex" class="text-[10px] font-mono text-zinc-300">#000000</span>
-                      </div>
-                    </div>
-                    <div>
-                      <div class="flex justify-between text-[10px] text-zinc-400 mb-1">
-                        <span>Đậm nhạt</span>
-                        <span id="val-shadow-opacity" class="font-mono text-zinc-300">70%</span>
-                      </div>
-                      <input type="range" id="slider-shadow-opacity" min="5" max="100" value="70" class="w-full mt-1" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div class="flex justify-between text-[10px] text-zinc-400 mb-0.5">
-                      <span>Độ nhòe (Blur)</span>
-                      <span id="val-shadow-blur" class="font-mono text-zinc-300">12px</span>
-                    </div>
-                    <input type="range" id="slider-shadow-blur" min="0" max="60" value="12" class="w-full" />
-                  </div>
-
-                  <div class="grid grid-cols-2 gap-2">
-                    <div>
-                      <div class="flex justify-between text-[10px] text-zinc-400 mb-0.5">
-                        <span>Lệch X</span>
-                        <span id="val-shadow-x" class="font-mono text-zinc-300">4px</span>
-                      </div>
-                      <input type="range" id="slider-shadow-x" min="-50" max="50" value="4" class="w-full" />
-                    </div>
-                    <div>
-                      <div class="flex justify-between text-[10px] text-zinc-400 mb-0.5">
-                        <span>Lệch Y</span>
-                        <span id="val-shadow-y" class="font-mono text-zinc-300">6px</span>
-                      </div>
-                      <input type="range" id="slider-shadow-y" min="-50" max="50" value="6" class="w-full" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800 space-y-2">
+              <div class="bg-studio-850 p-2 rounded-xl border border-studio-800 space-y-2">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-medium text-zinc-200">Viền chữ (Outline)</span>
-                  <span id="val-text-stroke-width" class="text-[11px] font-mono text-zinc-400">0px</span>
+                  <span class="text-xs text-zinc-200">Bóng đổ</span>
+                  <label class="studio-switch"><input type="checkbox" id="toggle-text-shadow" /><span class="slider"></span></label>
                 </div>
+                <div id="text-shadow-controls" class="space-y-1.5 opacity-40 pointer-events-none transition">
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <div class="flex items-center gap-1 bg-studio-950 border border-studio-700 rounded px-1.5 py-0.5">
+                      <input type="color" id="input-shadow-color" value="#000000" class="w-4 h-4 bg-transparent border-0" />
+                      <span id="shadow-color-hex" class="text-[9px] font-mono text-zinc-300">#000000</span>
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-[9px] text-zinc-400"><span>Đậm</span><span id="val-shadow-opacity">70%</span></div>
+                      <input type="range" id="slider-shadow-opacity" min="5" max="100" value="70" class="w-full" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-1.5 text-[9px] text-zinc-400">
+                    <div><div class="flex justify-between"><span>Blur</span><span id="val-shadow-blur">12</span></div><input type="range" id="slider-shadow-blur" min="0" max="60" value="12" class="w-full" /></div>
+                    <div><div class="flex justify-between"><span>X</span><span id="val-shadow-x">4</span></div><input type="range" id="slider-shadow-x" min="-50" max="50" value="4" class="w-full" /></div>
+                    <div><div class="flex justify-between"><span>Y</span><span id="val-shadow-y">6</span></div><input type="range" id="slider-shadow-y" min="-50" max="50" value="6" class="w-full" /></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-studio-850 p-2 rounded-xl border border-studio-800 space-y-1.5">
+                <div class="flex items-center justify-between text-xs"><span class="text-zinc-200">Viền chữ</span><span id="val-text-stroke-width" class="text-[10px] font-mono text-zinc-400">0px</span></div>
                 <div class="flex items-center gap-2">
-                  <input type="color" id="input-text-stroke-color" value="#000000" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0 shrink-0" />
+                  <input type="color" id="input-text-stroke-color" value="#000000" class="w-6 h-6 bg-transparent border-0 shrink-0" />
                   <input type="range" id="slider-text-stroke-width" min="0" max="20" step="0.5" value="0" class="flex-1" />
                 </div>
               </div>
 
-              <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800 space-y-2">
-                <div class="flex items-center justify-between">
-                  <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" id="toggle-text-bg" class="accent-indigo-500 w-4 h-4 rounded cursor-pointer" />
-                    <span class="text-xs font-medium text-zinc-200">Nền chữ (Highlight)</span>
-                  </label>
-                  <input type="color" id="input-text-bg-color" value="#18181b" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+              <div class="bg-studio-850 p-2 rounded-xl border border-studio-800 flex items-center justify-between">
+                <span class="text-xs text-zinc-200">Nền chữ</span>
+                <div class="flex items-center gap-2">
+                  <input type="color" id="input-text-bg-color" value="#18181b" class="w-5 h-5 bg-transparent border-0" />
+                  <label class="studio-switch"><input type="checkbox" id="toggle-text-bg" /><span class="slider"></span></label>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- GENERIC / DECORATIVE LAYER INSPECTOR -->
-          <div id="inspector-generic" class="hidden space-y-3">
+          <!-- GENERIC LAYER INSPECTOR -->
+          <div id="inspector-generic" class="hidden space-y-2.5">
             <div class="bg-studio-850 p-3 rounded-xl border border-studio-800 space-y-2">
               <div class="text-xs font-semibold text-white" id="generic-layer-name">Layer Trang Trí</div>
-              <p class="text-[11px] text-zinc-400">Nếu layer PSD này là vùng chứa ảnh nhưng chưa được nhận diện tự động, bạn có thể chuyển đổi nó thành Khung Ảnh:</p>
               <button id="btn-convert-to-frame" class="w-full py-2 px-3 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
                 <i data-lucide="frame" class="w-3.5 h-3.5"></i>
                 <span>Đánh dấu là Khung Ảnh</span>
@@ -898,10 +702,10 @@
             </div>
           </div>
 
-          <!-- COMMON LAYER OPACITY -->
+          <!-- COMMON OPACITY -->
           <div id="inspector-common-opacity" class="hidden pt-2 border-t border-studio-800">
-            <div class="flex justify-between text-xs mb-1">
-              <span class="text-zinc-400">Độ mờ Layer (Opacity)</span>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-zinc-400">Độ trong suốt</span>
               <span id="val-layer-opacity" class="text-zinc-200 font-mono">100%</span>
             </div>
             <input type="range" id="slider-layer-opacity" min="0" max="100" value="100" class="w-full" />
@@ -909,36 +713,65 @@
         </div>
       </div>
 
-      <!-- HORIZONTAL RESIZER: INSPECTOR <-> LAYERS LIST -->
-      <div id="resizer-layers" title="Kéo lên / xuống để mở rộng khung Chỉnh sửa hoặc Danh sách Layer" class="resizer-h"></div>
+      <!-- HORIZONTAL RESIZER -->
+      <div id="resizer-layers" class="resizer-h"></div>
 
-      <!-- Bottom Half: Layers Stack Panel -->
-      <div id="right-layers-pane" style="height: 256px;" class="min-h-[120px] max-h-[75vh] flex flex-col bg-studio-900 shrink-0">
-        <div class="px-4 py-2 bg-studio-950/60 border-b border-studio-800 flex items-center justify-between shrink-0">
-          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-            <i data-lucide="layers-3" class="w-3.5 h-3.5 text-emerald-400"></i>
-            <span>Danh sách Layer</span>
-          </span>
-          <div class="flex items-center gap-1">
-            <button id="btn-layer-up" title="Đưa lên trên" class="p-1 rounded hover:bg-studio-800 text-zinc-400 hover:text-white">
-              <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
-            </button>
-            <button id="btn-layer-down" title="Đưa xuống dưới" class="p-1 rounded hover:bg-studio-800 text-zinc-400 hover:text-white">
-              <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
-            </button>
-            <button id="btn-layer-duplicate" title="Nhân bản Layer (Ctrl+D)" class="p-1 rounded hover:bg-studio-800 text-zinc-400 hover:text-indigo-300">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-            </button>
-            <button id="btn-layer-delete" title="Xóa Layer" class="p-1 rounded hover:bg-studio-800 text-zinc-400 hover:text-rose-400">
-              <i data-lucide="trash" class="w-3.5 h-3.5"></i>
-            </button>
+      <!-- LAYERS STACK PANEL -->
+      <div id="right-layers-pane" style="height: 230px;" class="min-h-[120px] max-h-[75vh] flex flex-col bg-studio-900 shrink-0">
+        <div class="px-3.5 py-2 border-b border-studio-800 flex items-center justify-between shrink-0">
+          <span class="text-xs font-semibold text-white">Danh sách Layer</span>
+          <div class="flex items-center gap-0.5">
+            <button id="btn-layer-up" title="Đưa lên trên" class="p-1 rounded hover:bg-studio-800 text-zinc-400 hover:text-white"><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-layer-down" title="Đưa xuống dưới" class="p-1 rounded hover:bg-studio-800 text-zinc-400 hover:text-white"><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-layer-duplicate" title="Nhân bản Layer (Ctrl+D)" class="p-1 rounded hover:bg-studio-800 text-zinc-400 hover:text-indigo-300"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-layer-delete" title="Xóa Layer" class="p-1 rounded hover:bg-studio-800 text-zinc-400 hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
           </div>
         </div>
-
         <div id="layers-list" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
       </div>
     </aside>
-  </main>
+  </div>
+
+  <!-- BOTTOM BAR: QUẢN LÝ TRANG + ALBUM STRIP + ZOOM & XUẤT TOÀN BỘ (CONCEPT LAYOUT) -->
+  <footer id="album-page-manager" class="h-[96px] bg-studio-900 border-t border-studio-800 flex items-center shrink-0 z-20">
+    <!-- Left Controls: Quản lý trang -->
+    <div class="w-[260px] h-full px-3.5 py-2 border-r border-studio-800 flex flex-col justify-between shrink-0 hidden md:flex">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-white">Quản lý trang (<span id="album-page-count">1</span>)</span>
+        <span id="album-selected-pages-badge" class="hidden text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 font-mono">0</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-page-add" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[11px] font-medium text-zinc-200 transition">
+          <i data-lucide="plus" class="w-3 h-3 text-indigo-400"></i>
+          <span>Thêm trang</span>
+        </button>
+        <button id="btn-page-duplicate" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-[11px] font-medium text-zinc-300 transition">
+          <i data-lucide="copy" class="w-3 h-3"></i>
+          <span>Nhân bản</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center: Horizontal Album Pages Strip -->
+    <div id="album-pages-strip" class="flex-1 flex items-center gap-2.5 overflow-x-auto h-full px-3 py-1.5"></div>
+
+    <!-- Right: Zoom Controls + Fullscreen + Xuất toàn bộ -->
+    <div class="h-full px-3.5 border-l border-studio-800 flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1 bg-studio-850 border border-studio-700/80 rounded-lg px-1.5 py-1">
+        <button id="btn-zoom-out" title="Thu nhỏ" class="p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-white"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></button>
+        <button id="zoom-level-text" title="Đặt về 100%" class="text-xs font-mono text-zinc-200 min-w-[42px] text-center hover:text-indigo-300">100%</button>
+        <button id="btn-zoom-in" title="Phóng to" class="p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-white"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
+        <button id="btn-zoom-fit" title="Vừa khung (Phím 0)" class="p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-white"><i data-lucide="maximize-2" class="w-3 h-3"></i></button>
+      </div>
+      <button id="btn-toggle-fullscreen" title="Toàn màn hình" class="p-2 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700/80 text-zinc-300 hover:text-white transition hidden sm:flex">
+        <i data-lucide="expand" class="w-3.5 h-3.5"></i>
+      </button>
+      <button id="btn-page-export-album" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition shrink-0">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>Xuất toàn bộ</span>
+      </button>
+    </div>
+  </footer>
 
   <!-- EXPORT MODAL -->
   <div id="export-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1261,6 +1094,7 @@
     <div class="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-3"></div>
     <p id="loading-text" class="text-sm font-medium text-white">Đang phân tích cấu trúc file PSD...</p>
   </div>
+
 
   <!-- MAIN APPLICATION SCRIPT -->
   <script>
@@ -4284,8 +4118,8 @@
       document.querySelectorAll('.left-tab-btn').forEach(btn => {
         const isActive = btn.id === tabId;
         btn.className = isActive
-          ? 'left-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-semibold bg-studio-800 text-white shadow transition'
-          : 'left-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-medium text-zinc-400 hover:text-zinc-200 transition';
+          ? 'left-tab-btn w-[52px] py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-semibold bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 transition relative'
+          : 'left-tab-btn w-[52px] py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-zinc-400 hover:text-white hover:bg-studio-800/70 transition relative';
       });
     }
 
@@ -4532,6 +4366,13 @@
 
         strip.appendChild(card);
       });
+
+      // Concept "+ Thêm trang" dashed tile at the end of the strip
+      const addTile = document.createElement('button');
+      addTile.className = 'shrink-0 w-[104px] h-[74px] rounded-xl border border-dashed border-studio-600 hover:border-indigo-500 bg-studio-850/40 hover:bg-indigo-500/10 flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-zinc-400 hover:text-indigo-300 transition';
+      addTile.innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i><span>Thêm trang</span>';
+      addTile.addEventListener('click', addNewAlbumPage);
+      strip.appendChild(addTile);
 
       lucide.createIcons();
     }
@@ -5774,6 +5615,59 @@
         setTimeout(fitCanvasToWorkspace, 80);
       }
     });
+
+    // Concept UI 2.0 extra bindings (Header project picker, Floating Canvas Toolbar, Right 3-tab switcher)
+    window.addEventListener('DOMContentLoaded', () => {
+      const projPicker = document.getElementById('btn-header-project-picker');
+      if (projPicker) {
+        projPicker.addEventListener('click', () => {
+          renderProjectsModal();
+          document.getElementById('projects-modal').classList.remove('hidden');
+        });
+      }
+      const btnSelect = document.getElementById('btn-tool-select');
+      if (btnSelect) btnSelect.addEventListener('click', () => toggleWorkspacePanMode(false));
+
+      const btnCrop = document.getElementById('btn-tool-crop-frame');
+      if (btnCrop) btnCrop.addEventListener('click', () => toggleInnerPanMode());
+
+      const btnDupQuick = document.getElementById('btn-tool-duplicate-quick');
+      if (btnDupQuick) btnDupQuick.addEventListener('click', duplicateSelectedLayer);
+
+      const btnDelQuick = document.getElementById('btn-tool-delete-quick');
+      if (btnDelQuick) btnDelQuick.addEventListener('click', () => document.getElementById('btn-layer-delete').click());
+
+      // Right 3-tab switcher (Thuộc tính / Chữ / Layer)
+      document.querySelectorAll('.right-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.right-tab-btn').forEach(b => {
+            b.className = 'right-tab-btn py-2.5 flex items-center justify-center gap-1.5 font-medium text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent transition';
+          });
+          btn.className = 'right-tab-btn active py-2.5 flex items-center justify-center gap-1.5 font-semibold text-white border-b-2 border-indigo-500 transition';
+          const tab = btn.dataset.rtab;
+          const insp = document.getElementById('right-inspector-pane');
+          const layers = document.getElementById('right-layers-pane');
+          if (tab === 'layers') {
+            insp.classList.add('hidden');
+            layers.style.height = '100%';
+            layers.classList.add('flex-1');
+          } else {
+            insp.classList.remove('hidden');
+            layers.classList.remove('flex-1');
+            layers.style.height = '230px';
+            if (tab === 'text' && (!state.selectedObject || state.selectedObject.customType !== 'text')) {
+              const firstText = state.canvas?.getObjects().find(o => o.customType === 'text');
+              if (firstText) {
+                state.canvas.setActiveObject(firstText);
+                state.selectedObject = firstText;
+                updateInspectorUI();
+              }
+            }
+          }
+        });
+      });
+    });
+
   </script>
 </body>
 </html>
