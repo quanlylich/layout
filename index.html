@@ -4399,7 +4399,7 @@
         const isSelected = state.selectedPageIds.has(page.id);
         const card = document.createElement('div');
         card.draggable = true;
-        card.title = 'Click để mở trang • Giữ Ctrl + Click để chọn trang';
+        card.title = 'Click để mở trang • Giữ Ctrl/Shift + Click để chọn nhiều trang';
         card.className = `group relative flex items-center gap-2 p-1.5 rounded-xl border shrink-0 w-[160px] h-[80px] transition cursor-pointer ${
           isSelected
             ? 'bg-violet-600/20 border-violet-500 ring-2 ring-violet-500/40'
@@ -4460,11 +4460,34 @@
 
         card.addEventListener('click', (e) => {
           if (e.target.closest('button')) return;
-          if (e.ctrlKey || e.metaKey) {
-            if (state.selectedPageIds.has(page.id)) state.selectedPageIds.delete(page.id);
-            else state.selectedPageIds.add(page.id);
+          if (e.shiftKey && state.activePageIndex >= 0 && state.activePageIndex < state.pages.length) {
+            const start = Math.min(state.activePageIndex, idx);
+            const end = Math.max(state.activePageIndex, idx);
+            for (let k = start; k <= end; k++) {
+              state.selectedPageIds.add(state.pages[k].id);
+            }
             renderAlbumPagesStrip();
             return;
+          }
+          if (e.ctrlKey || e.metaKey) {
+            const activePage = state.pages[state.activePageIndex];
+            if (state.selectedPageIds.size === 0 && activePage && activePage.id !== page.id) {
+              state.selectedPageIds.add(activePage.id);
+              state.selectedPageIds.add(page.id);
+            } else if (state.selectedPageIds.has(page.id)) {
+              state.selectedPageIds.delete(page.id);
+            } else {
+              state.selectedPageIds.add(page.id);
+            }
+            renderAlbumPagesStrip();
+            return;
+          }
+          if (state.selectedPageIds.size > 0) {
+            state.selectedPageIds.clear();
+            if (idx === state.activePageIndex) {
+              renderAlbumPagesStrip();
+              return;
+            }
           }
           switchAlbumPage(idx);
         });
