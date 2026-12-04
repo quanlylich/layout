@@ -977,6 +977,10 @@
           <p class="text-[11px] text-zinc-400 leading-relaxed">
             Đóng gói toàn bộ mẫu PSD đã tải lên, nhóm layout, bản nháp chờ xuất, font chữ tùy chỉnh, danh sách yêu thích và cài đặt thành 1 file <span class="font-mono text-zinc-200">.json</span>.
           </p>
+          <label class="flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer select-none pt-0.5">
+            <input type="checkbox" id="chk-backup-include-drafts" checked class="accent-emerald-500 w-3.5 h-3.5 rounded cursor-pointer" />
+            <span>Bao gồm bản nháp chờ xuất (có thể làm file nặng nếu nhiều ảnh)</span>
+          </label>
           <button id="btn-export-json-backup" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition">
             <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
             <span>Tải xuống bản sao lưu .JSON</span>
@@ -3542,9 +3546,22 @@
       lucide.createIcons();
     }
 
+    function safeJsonStringify(value) {
+      const seen = new WeakSet();
+      return JSON.stringify(value, (key, val) => {
+        if (typeof val === 'object' && val !== null) {
+          if (seen.has(val)) return undefined;
+          seen.add(val);
+        }
+        return val;
+      });
+    }
+
     async function exportJsonBackup() {
       setLoading(true, 'Đang đóng gói bản sao lưu .JSON...');
       try {
+        const includeDrafts = document.getElementById('chk-backup-include-drafts')?.checked !== false;
+
         const userTemplates = [];
         await templateStore.iterate((val) => {
           if (val && val.id) userTemplates.push(val);
@@ -3555,25 +3572,51 @@
           customFonts.push({ name: fontName, dataUrl });
         });
 
-        const backupPayload = {
-          app: 'PSD Auto-Collage Studio',
-          version: 1,
-          exportedAt: new Date().toISOString(),
-          templates: userTemplates,
-          layoutGroups: state.layoutGroups,
-          drafts: state.drafts,
-          customFonts,
-          favorites: Array.from(state.favoriteTemplateIds),
-          settings: {
-            exportSequence: state.exportSequence,
-            leftW: localStorage.getItem('psd_studio_left_w'),
-            rightW: localStorage.getItem('psd_studio_right_w'),
-            layersH: localStorage.getItem('psd_studio_layers_h')
-          }
-        };
+        const draftsToSave = includeDrafts ? state.drafts : [];
 
-        const jsonStr = JSON.stringify(backupPayload, null, 2);
-        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        // Đóng gói JSON theo từng mảnh (chunked Blob parts) để tránh lỗi RangeError: Invalid string length khi có nhiều ảnh/PSD nặng
+        const parts = [];
+        parts.push('{"app":"PSD Auto-Collage Studio","version":1,"exportedAt":');
+        parts.push(JSON.stringify(new Date().toISOString()));
+
+        parts.push(',"templates":[');
+        for (let i = 0; i < userTemplates.length; i++) {
+          if (i > 0) parts.push(',');
+          parts.push(safeJsonStringify(userTemplates[i]));
+        }
+        parts.push(']');
+
+        parts.push(',"layoutGroups":');
+        parts.push(safeJsonStringify(state.layoutGroups || []));
+
+        parts.push(',"drafts":[');
+        for (let i = 0; i < draftsToSave.length; i++) {
+          if (i > 0) parts.push(',');
+          parts.push(safeJsonStringify(draftsToSave[i]));
+        }
+        parts.push(']');
+
+        parts.push(',"customFonts":[');
+        for (let i = 0; i < customFonts.length; i++) {
+          if (i > 0) parts.push(',');
+          parts.push(safeJsonStringify(customFonts[i]));
+        }
+        parts.push(']');
+
+        parts.push(',"favorites":');
+        parts.push(safeJsonStringify(Array.from(state.favoriteTemplateIds)));
+
+        parts.push(',"settings":');
+        parts.push(safeJsonStringify({
+          exportSequence: state.exportSequence,
+          leftW: localStorage.getItem('psd_studio_left_w'),
+          rightW: localStorage.getItem('psd_studio_right_w'),
+          layersH: localStorage.getItem('psd_studio_layers_h')
+        }));
+
+        parts.push('}');
+
+        const blob = new Blob(parts, { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
 
         const now = new Date();
@@ -3585,13 +3628,14 @@
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
 
+        const sizeMB = (blob.size / (1024 * 1024)).toFixed(1);
         document.getElementById('backup-modal').classList.add('hidden');
-        showToast(`Đã lưu bản sao lưu .JSON (${userTemplates.length} mẫu PSD, ${state.drafts.length} bản nháp, ${state.layoutGroups.length} nhóm)!`, 'success');
+        showToast(`Đã lưu bản sao lưu .JSON (${sizeMB} MB — ${userTemplates.length} mẫu PSD, ${draftsToSave.length} bản nháp)!`, 'success');
       } catch (err) {
         console.error('Lỗi xuất sao lưu JSON:', err);
-        showToast('Không thể tạo file sao lưu .JSON.', 'error');
+        showToast(`Không thể tạo file .JSON (${err?.message || 'Dữ liệu quá lớn'}). Hãy thử bỏ chọn "Bao gồm bản nháp".`, 'error');
       } finally {
         setLoading(false);
       }
