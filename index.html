@@ -428,12 +428,32 @@
             </div>
           </div>
 
+          <!-- PSD Composite Comparison & Fidelity Bar (chỉ hiện khi mở file PSD có Composite/Report) -->
+          <div id="psd-fidelity-bar" class="hidden absolute top-3 right-3 z-20 bg-studio-900/95 backdrop-blur-md border border-studio-700/80 px-2 py-1 rounded-xl shadow-xl flex items-center gap-1 text-[11px]">
+            <button data-fmode="editable" class="psd-fmode-btn active px-2 py-1 rounded-lg bg-indigo-600 text-white font-semibold transition">Editable</button>
+            <button data-fmode="original" class="psd-fmode-btn px-2 py-1 rounded-lg hover:bg-studio-800 text-zinc-300 transition" title="Xem ảnh Composite gốc từ Photoshop">Original</button>
+            <button data-fmode="overlay" class="psd-fmode-btn px-2 py-1 rounded-lg hover:bg-studio-800 text-zinc-300 transition" title="Chồng mờ Composite lên Editable để đối chiếu">Overlay</button>
+            <button data-fmode="diff" class="psd-fmode-btn px-2 py-1 rounded-lg hover:bg-studio-800 text-zinc-300 transition" title="Bản đồ sai lệch từng pixel (Difference Map)">Diff Map</button>
+            <div id="psd-overlay-slider-wrap" class="hidden flex items-center gap-1 pl-1 border-l border-studio-700">
+              <input type="range" id="slider-psd-overlay-opacity" min="0" max="100" value="50" class="w-16" />
+              <span id="val-psd-overlay-opacity" class="text-[10px] font-mono text-zinc-300 w-7">50%</span>
+            </div>
+            <div class="w-[1px] h-4 bg-studio-700 mx-0.5"></div>
+            <button id="btn-open-psd-report" title="Xem báo cáo độ chính xác nhập PSD" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 font-semibold transition">
+              <i data-lucide="file-search" class="w-3 h-3"></i>
+              <span>Báo cáo</span>
+            </button>
+          </div>
+
           <!-- Canvas Wrapper -->
           <div id="canvas-wrapper" class="relative shadow-2xl shadow-black/90 ring-1 ring-white/10 will-change-transform">
             <div id="safe-area-overlay" class="hidden pointer-events-none absolute inset-[5%] border border-dashed border-cyan-400/75 z-10">
               <span class="absolute top-1 left-1.5 text-[9px] font-mono text-cyan-300 bg-black/60 px-1 rounded">SAFE AREA 5%</span>
             </div>
             <canvas id="studio-canvas"></canvas>
+            <!-- Original Composite / Overlay / Diff Map Layer (tách biệt hoàn toàn, không chồng lên Editable khi ở chế độ Editable) -->
+            <img id="psd-composite-view" src="" alt="Original PSD Composite" class="hidden pointer-events-none absolute inset-0 w-full h-full object-fill z-20" />
+            <canvas id="psd-diff-canvas" class="hidden pointer-events-none absolute inset-0 w-full h-full z-20"></canvas>
           </div>
 
           <!-- Bottom-Center Floating Zoom & Fit Controls -->
@@ -715,10 +735,25 @@
             </div>
           </div>
 
-          <!-- GENERIC LAYER INSPECTOR -->
+          <!-- GENERIC / SMART OBJECT / FALLBACK LAYER INSPECTOR -->
           <div id="inspector-generic" class="hidden space-y-2.5">
             <div class="bg-studio-850 p-3 rounded-xl border border-studio-800 space-y-2">
-              <div class="text-xs font-semibold text-white" id="generic-layer-name">Layer Trang Trí</div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-semibold text-white truncate" id="generic-layer-name">Layer Trang Trí</div>
+                <span id="generic-layer-badge" class="hidden px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-mono shrink-0"></span>
+              </div>
+              <div id="generic-layer-psd-info" class="hidden text-[10px] text-zinc-400 space-y-1 bg-studio-950/70 p-2 rounded-lg border border-studio-800 font-mono"></div>
+              <div id="generic-text-fallback-actions" class="hidden space-y-1.5 pt-1">
+                <button id="btn-switch-text-to-editable" class="w-full py-1.5 px-2.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 text-amber-200 border border-amber-500/40 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="type" class="w-3.5 h-3.5"></i>
+                  <span>Chuyển sang sửa chữ (IText)</span>
+                </button>
+                <label class="w-full py-1.5 px-2.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-200 border border-indigo-500/40 text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                  <span id="label-upload-missing-font">Tải font gốc (.TTF/.OTF)</span>
+                  <input type="file" id="input-upload-missing-font" accept=".ttf,.otf,.woff,.woff2" class="hidden" />
+                </label>
+              </div>
               <button id="btn-convert-to-frame" class="w-full py-2 px-3 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
                 <i data-lucide="frame" class="w-3.5 h-3.5"></i>
                 <span>Đánh dấu là Khung Ảnh</span>
@@ -997,6 +1032,34 @@
     </div>
   </div>
 
+  <!-- PSD IMPORT FIDELITY REPORT MODAL -->
+  <div id="psd-report-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-900 border border-studio-700 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-5 py-4 border-b border-studio-800 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="file-check-2" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span id="psd-report-title" class="truncate">Báo Cáo Độ Chính Xác Nhập PSD</span>
+          </h3>
+          <p id="psd-report-subtitle" class="text-[11px] text-zinc-400 mt-0.5 truncate">Đối chiếu cấu trúc binary, cây group, TySh, Smart Object và Composite gốc</p>
+        </div>
+        <button id="btn-close-psd-report" class="p-1 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="psd-report-body" class="flex-1 overflow-y-auto p-5 space-y-4 text-xs"></div>
+
+      <div class="px-5 py-3 bg-studio-950/60 border-t border-studio-800 flex items-center justify-between text-xs shrink-0">
+        <button id="btn-recompute-psd-diff" class="px-3.5 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-indigo-200 font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="scan-eye" class="w-3.5 h-3.5"></i>
+          <span>Tính lại Pixel Difference</span>
+        </button>
+        <button id="btn-close-psd-report-footer" class="px-4 py-1.5 rounded-xl bg-studio-800 hover:bg-studio-700 font-medium text-zinc-300">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <!-- PREVIEW MODAL -->
   <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-6">
     <div class="w-full max-w-5xl flex items-center justify-between mb-3">
@@ -1111,7 +1174,11 @@
       liveThumbTimer: null,
       realtimeSaveTimer: null,
       isCurrentPageEdited: false,
-      isSavingProject: false
+      isSavingProject: false,
+      // PSD Fidelity Engine state
+      psdViewMode: 'editable', // 'editable' | 'original' | 'overlay' | 'diff'
+      psdOverlayOpacity: 0.5,
+      collapsedGroupIds: new Set()
     };
 
     /* ============================================================================
@@ -1464,92 +1531,724 @@
       return [tpl1, tpl2];
     }
 
+    /* ============================================================================
+     * PSD FIDELITY IMPORT ENGINE (BINARY VERIFIER + AG-PSD TREE + TySh + BLEND + COMPOSITE)
+     * ============================================================================ */
+    const PSD_COLOR_MODES = {
+      0: 'Bitmap', 1: 'Grayscale', 2: 'Indexed', 3: 'RGB',
+      4: 'CMYK', 7: 'Multichannel', 8: 'Duotone', 9: 'Lab'
+    };
+
+    const PSD_BLEND_MODE_MAP = {
+      'normal':        { key: 'norm', canvasOp: 'source-over', supported: true },
+      'norm':          { key: 'norm', canvasOp: 'source-over', supported: true },
+      'pass through':  { key: 'pass', canvasOp: 'source-over', supported: true, isPassThrough: true },
+      'pass':          { key: 'pass', canvasOp: 'source-over', supported: true, isPassThrough: true },
+      'multiply':      { key: 'mul ', canvasOp: 'multiply', supported: true },
+      'mul ':          { key: 'mul ', canvasOp: 'multiply', supported: true },
+      'screen':        { key: 'scrn', canvasOp: 'screen', supported: true },
+      'scrn':          { key: 'scrn', canvasOp: 'screen', supported: true },
+      'overlay':       { key: 'over', canvasOp: 'overlay', supported: true },
+      'over':          { key: 'over', canvasOp: 'overlay', supported: true },
+      'darken':        { key: 'dark', canvasOp: 'darken', supported: true },
+      'dark':          { key: 'dark', canvasOp: 'darken', supported: true },
+      'lighten':       { key: 'lite', canvasOp: 'lighten', supported: true },
+      'lite':          { key: 'lite', canvasOp: 'lighten', supported: true },
+      'color dodge':   { key: 'div ', canvasOp: 'color-dodge', supported: true },
+      'div ':          { key: 'div ', canvasOp: 'color-dodge', supported: true },
+      'color burn':    { key: 'idiv', canvasOp: 'color-burn', supported: true },
+      'idiv':          { key: 'idiv', canvasOp: 'color-burn', supported: true },
+      'linear burn':   { key: 'lbrn', canvasOp: 'multiply', supported: false, fallbackNote: 'Canvas 2D không hỗ trợ Linear Burn (lbrn); tạm dùng multiply làm fallback' },
+      'lbrn':          { key: 'lbrn', canvasOp: 'multiply', supported: false, fallbackNote: 'Canvas 2D không hỗ trợ Linear Burn (lbrn); tạm dùng multiply làm fallback' },
+      'linear dodge':  { key: 'lddg', canvasOp: 'lighter', supported: false, fallbackNote: 'Canvas 2D không hỗ trợ Linear Dodge (lddg); tạm dùng lighter làm fallback' },
+      'lddg':          { key: 'lddg', canvasOp: 'lighter', supported: false, fallbackNote: 'Canvas 2D không hỗ trợ Linear Dodge (lddg); tạm dùng lighter làm fallback' },
+      'hard light':    { key: 'hLit', canvasOp: 'hard-light', supported: true },
+      'hLit':          { key: 'hLit', canvasOp: 'hard-light', supported: true },
+      'soft light':    { key: 'sLit', canvasOp: 'soft-light', supported: true },
+      'sLit':          { key: 'sLit', canvasOp: 'soft-light', supported: true },
+      'difference':    { key: 'diff', canvasOp: 'difference', supported: true },
+      'diff':          { key: 'diff', canvasOp: 'difference', supported: true },
+      'exclusion':     { key: 'smud', canvasOp: 'exclusion', supported: true },
+      'smud':          { key: 'smud', canvasOp: 'exclusion', supported: true },
+      'hue':           { key: 'hue ', canvasOp: 'hue', supported: true },
+      'hue ':          { key: 'hue ', canvasOp: 'hue', supported: true },
+      'saturation':    { key: 'sat ', canvasOp: 'saturation', supported: true },
+      'sat ':          { key: 'sat ', canvasOp: 'saturation', supported: true },
+      'color':         { key: 'colr', canvasOp: 'color', supported: true },
+      'colr':          { key: 'colr', canvasOp: 'color', supported: true },
+      'luminosity':    { key: 'lum ', canvasOp: 'luminosity', supported: true },
+      'lum ':          { key: 'lum ', canvasOp: 'luminosity', supported: true },
+      'dissolve':      { key: 'diss', canvasOp: 'source-over', supported: false, fallbackNote: 'Canvas 2D không hỗ trợ Dissolve (diss)' },
+      'vivid light':   { key: 'vLit', canvasOp: 'hard-light', supported: false, fallbackNote: 'Canvas 2D không hỗ trợ Vivid Light (vLit)' },
+      'linear light':  { key: 'lLit', canvasOp: 'hard-light', supported: false, fallbackNote: 'Canvas 2D không hỗ trợ Linear Light (lLit)' },
+      'pin light':     { key: 'pLit', canvasOp: 'hard-light', supported: false, fallbackNote: 'Canvas 2D không hỗ trợ Pin Light (pLit)' }
+    };
+
+    function mapPsdBlendMode(blendNameOrKey) {
+      const raw = (blendNameOrKey || 'normal').toString();
+      const lower = raw.toLowerCase();
+      const hit = PSD_BLEND_MODE_MAP[raw] || PSD_BLEND_MODE_MAP[lower];
+      if (hit) return { original: raw, ...hit };
+      return {
+        original: raw,
+        key: raw.slice(0, 4),
+        canvasOp: 'source-over',
+        supported: false,
+        fallbackNote: `Blend mode "${raw}" không có trong Canvas 2D; giữ metadata gốc và dùng source-over`
+      };
+    }
+
+    /**
+     * Đọc trực tiếp cấu trúc nhị phân PSD (Header, ResolutionInfo, Layer Records, Tagged Blocks)
+     * để đối chiếu chính xác 100% số lượng layer record, group divider (lsct), blend key, lyid, TySh, PlLd, SoLd.
+     */
+    function inspectPsdBinaryStructure(arrayBuffer) {
+      const result = {
+        valid: false,
+        width: 0, height: 0, channels: 0, bitDepth: 8, colorMode: 'RGB',
+        resolutionDpi: 72,
+        totalLayerRecords: 0,
+        groupOpenCount: 0,
+        groupDividerCount: 0,
+        records: [],
+        recordsByLayerId: {}
+      };
+      try {
+        const dv = new DataView(arrayBuffer);
+        const bytes = new Uint8Array(arrayBuffer);
+        const readStr = (off, len) => {
+          let s = '';
+          for (let i = 0; i < len && off + i < bytes.length; i++) s += String.fromCharCode(bytes[off + i]);
+          return s;
+        };
+        if (bytes.length < 26 || readStr(0, 4) !== '8BPS') return result;
+        result.valid = true;
+        result.channels = dv.getUint16(12, false);
+        result.height = dv.getUint32(14, false);
+        result.width = dv.getUint32(18, false);
+        result.bitDepth = dv.getUint16(22, false);
+        const cmCode = dv.getUint16(24, false);
+        result.colorMode = PSD_COLOR_MODES[cmCode] || `Mode ${cmCode}`;
+
+        let pos = 26;
+        // Color Mode Data
+        pos += 4 + dv.getUint32(pos, false);
+        // Image Resources (ResolutionInfo ID = 1005)
+        const irLen = dv.getUint32(pos, false);
+        const irEnd = pos + 4 + irLen;
+        pos += 4;
+        while (pos + 12 <= irEnd) {
+          if (readStr(pos, 4) !== '8BIM') break;
+          const rid = dv.getUint16(pos + 4, false);
+          const nlen = bytes[pos + 6];
+          let padded = nlen + 1;
+          if (padded % 2 !== 0) padded += 1;
+          const rlen = dv.getUint32(pos + 6 + padded, false);
+          const rStart = pos + 10 + padded;
+          if (rid === 1005 && rlen >= 16) {
+            result.resolutionDpi = Math.round(dv.getUint32(rStart, false) / 65536);
+          }
+          pos = rStart + rlen + (rlen % 2 !== 0 ? 1 : 0);
+        }
+        pos = irEnd;
+
+        // Layer & Mask Information Section
+        if (pos + 10 > bytes.length) return result;
+        const lmLen = dv.getUint32(pos, false);
+        pos += 4;
+        if (lmLen === 0) return result;
+        const layerInfoLen = dv.getUint32(pos, false);
+        pos += 4;
+        if (layerInfoLen === 0) return result;
+        const signedCount = dv.getInt16(pos, false);
+        const count = Math.abs(signedCount);
+        pos += 2;
+        result.totalLayerRecords = count;
+
+        for (let i = 0; i < count && pos + 34 <= bytes.length; i++) {
+          const top = dv.getInt32(pos, false);
+          const left = dv.getInt32(pos + 4, false);
+          const bottom = dv.getInt32(pos + 8, false);
+          const right = dv.getInt32(pos + 12, false);
+          const numCh = dv.getUint16(pos + 16, false);
+          pos += 18 + numCh * 6;
+          const blendKey = readStr(pos + 4, 4);
+          const opacityByte = bytes[pos + 8];
+          const clipping = bytes[pos + 9] !== 0;
+          const flags = bytes[pos + 10];
+          const extraLen = dv.getUint32(pos + 12, false);
+          pos += 16;
+          const extraEnd = pos + extraLen;
+
+          const maskLen = dv.getUint32(pos, false);
+          pos += 4 + maskLen;
+          const brLen = dv.getUint32(pos, false);
+          pos += 4 + brLen;
+          const nlen = bytes[pos];
+          const pascalName = readStr(pos + 1, nlen);
+          pos += (nlen + 1 + 3) & ~3;
+
+          const tags = [];
+          let layerId = null;
+          let lsctType = null;
+          let lsctBlend = null;
+          while (pos + 12 <= extraEnd) {
+            const tsig = readStr(pos, 4);
+            if (tsig !== '8BIM' && tsig !== '8B64') break;
+            const tkey = readStr(pos + 4, 4);
+            const tlen = dv.getUint32(pos + 8, false);
+            const tStart = pos + 12;
+            tags.push(tkey);
+            if (tkey === 'lyid' && tlen >= 4) {
+              layerId = dv.getUint32(tStart, false);
+            } else if ((tkey === 'lsct' || tkey === 'lsdk') && tlen >= 4) {
+              lsctType = dv.getUint32(tStart, false);
+              if (tlen >= 12 && readStr(tStart + 4, 4) === '8BIM') {
+                lsctBlend = readStr(tStart + 8, 4);
+              }
+            }
+            pos = tStart + tlen + (tlen % 2 !== 0 ? 1 : 0);
+          }
+          pos = extraEnd;
+
+          if (lsctType === 1 || lsctType === 2) result.groupOpenCount++;
+          if (lsctType === 3) result.groupDividerCount++;
+
+          const rec = {
+            binaryIndex: i,
+            layerId,
+            pascalName,
+            bounds: { left, top, right, bottom, width: right - left, height: bottom - top },
+            blendKey: lsctBlend || blendKey,
+            opacityByte,
+            opacity: +(opacityByte / 255).toFixed(4),
+            clipping,
+            visible: !(flags & 0x02),
+            hasMask: maskLen > 0,
+            lsctType,
+            tags
+          };
+          result.records.push(rec);
+          if (layerId !== null) result.recordsByLayerId[layerId] = rec;
+        }
+      } catch (err) {
+        console.warn('Binary PSD inspection warning:', err);
+      }
+      return result;
+    }
+
+    function isFontAvailableInBrowser(fontFamily) {
+      if (!fontFamily) return false;
+      try {
+        const clean = fontFamily.replace(/['"]/g, '').trim();
+        if (document.fonts && typeof document.fonts.check === 'function') {
+          if (document.fonts.check(`16px "${clean}"`)) return true;
+        }
+        const loaded = Array.from(document.fonts || []).some(f => f.status === 'loaded' && f.family.replace(/['"]/g, '').toLowerCase() === clean.toLowerCase());
+        return loaded;
+      } catch {
+        return false;
+      }
+    }
+
+    function extractPsdTextEngineMetadata(layer) {
+      const t = layer.text || {};
+      const style = t.style || {};
+      const pStyle = t.paragraphStyle || {};
+      const tx = Array.isArray(t.transform) && t.transform.length >= 6 ? t.transform : [1, 0, 0, 1, layer.left || 0, layer.top || 0];
+
+      // Tính scale & rotation thực từ affine matrix [xx, xy, yx, yy, tx, ty]
+      const scaleX = Math.hypot(tx[0], tx[1]) || 1;
+      const scaleY = Math.hypot(tx[2], tx[3]) || 1;
+      const rotationDeg = +(Math.atan2(tx[1], tx[0]) * (180 / Math.PI)).toFixed(3);
+
+      const rawFontSize = Number(style.fontSize || 0) || 12;
+      const effectiveFontSize = +(rawFontSize * scaleY).toFixed(2);
+
+      // Font PostScript name (KHÔNG gán cứng Be Vietnam Pro)
+      const postScriptFont = style.font?.name || t.styleRuns?.[0]?.style?.font?.name || '';
+      const fontFamily = postScriptFont || 'sans-serif';
+
+      // Fill color chính xác từ style hoặc styleRuns
+      const fc = style.fillColor || t.styleRuns?.[0]?.style?.fillColor || null;
+      let fillHex = '#000000';
+      if (fc) {
+        const r = Math.max(0, Math.min(255, Math.round(fc.r ?? 0)));
+        const g = Math.max(0, Math.min(255, Math.round(fc.g ?? 0)));
+        const b = Math.max(0, Math.min(255, Math.round(fc.b ?? 0)));
+        fillHex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+      }
+
+      // Alignment từ paragraphStyle hoặc paragraphStyleRuns
+      const rawJust = pStyle.justification || t.paragraphStyleRuns?.[0]?.style?.justification || 'left';
+      const alignMap = {
+        'left': 'left',
+        'right': 'right',
+        'center': 'center',
+        'justify-left': 'left',
+        'justify-center': 'center',
+        'justify-right': 'right',
+        'justify-all': 'justify'
+      };
+      const textAlign = alignMap[rawJust] || 'left';
+
+      // Tracking (Photoshop 1/1000 em -> Fabric charSpacing)
+      const tracking = Number(style.tracking ?? t.styleRuns?.[0]?.style?.tracking ?? 0);
+
+      // Leading -> lineHeight
+      const rawLeading = style.leading ?? t.styleRuns?.[0]?.style?.leading ?? null;
+      const autoLeading = style.autoLeading ?? true;
+      const lineHeight = (rawLeading && rawLeading > 0 && rawFontSize > 0)
+        ? +(rawLeading / rawFontSize).toFixed(3)
+        : 1.2;
+
+      const fontCaps = style.fontCaps || t.styleRuns?.[0]?.style?.fontCaps || 'normal';
+      const rawText = (t.text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\n$/, '');
+      const displayText = fontCaps === 'allCaps' ? rawText.toUpperCase() : rawText;
+
+      const isBold = Boolean(style.fauxBold || /bold|black|heavy|semibold/i.test(postScriptFont));
+      const isItalic = Boolean(style.fauxItalic || /italic|oblique/i.test(postScriptFont));
+
+      return {
+        rawText,
+        displayText,
+        postScriptName: postScriptFont,
+        fontFamily,
+        rawFontSize,
+        effectiveFontSize,
+        fontWeight: isBold ? 'bold' : 'normal',
+        fontStyle: isItalic ? 'italic' : 'normal',
+        fillColor: fillHex,
+        fillColorRaw: fc,
+        tracking,
+        leading: rawLeading,
+        effectiveLeading: rawLeading ? +(rawLeading * scaleY).toFixed(2) : null,
+        autoLeading,
+        lineHeight,
+        justification: rawJust,
+        textAlign,
+        fontCaps,
+        underline: !!style.underline,
+        strikethrough: !!style.strikethrough,
+        transform: tx,
+        scaleX: +scaleX.toFixed(4),
+        scaleY: +scaleY.toFixed(4),
+        rotationDeg,
+        shapeType: t.shapeType || 'point',
+        bounds: t.bounds || null,
+        boundingBox: t.boundingBox || null,
+        styleRunsCount: Array.isArray(t.styleRuns) ? t.styleRuns.length : 0,
+        paragraphStyleRunsCount: Array.isArray(t.paragraphStyleRuns) ? t.paragraphStyleRuns.length : 0
+      };
+    }
+
+    /**
+     * Hàm ánh xạ riêng từ PSD Layer Tree (giữ nguyên thứ tự bottom-to-top gốc của Photoshop)
+     * sang danh sách phẳng render cho Fabric.js (index 0 = dưới cùng, index cuối = trên cùng).
+     * Kế thừa trạng thái visible và opacity của group cha.
+     */
+    function mapPsdTreeToFabricOrder(layerTree, parentVisible = true, parentOpacity = 1) {
+      const renderList = [];
+      if (!Array.isArray(layerTree)) return renderList;
+
+      for (const node of layerTree) {
+        const effVisible = parentVisible && (node.visible !== false);
+        const effOpacity = +(parentOpacity * (node.opacity ?? 1)).toFixed(4);
+
+        if (node.type === 'group') {
+          if (Array.isArray(node.children) && node.children.length > 0) {
+            const childItems = mapPsdTreeToFabricOrder(node.children, effVisible, effOpacity);
+            renderList.push(...childItems);
+          }
+          continue;
+        }
+        if (node.type === 'adjustment' || node.type === 'sectionDivider') {
+          continue;
+        }
+        renderList.push({
+          ...node,
+          effectiveVisible: effVisible,
+          effectiveOpacity: effOpacity
+        });
+      }
+      return renderList;
+    }
+
+    /**
+     * Migration cho template cũ (chưa có layerTree / psdReport) để không mất dữ liệu trong IndexedDB.
+     */
+    function migrateTemplateSchema(tpl) {
+      if (!tpl) return tpl;
+      if (!Array.isArray(tpl.layerTree) && Array.isArray(tpl.layers)) {
+        tpl.layerTree = tpl.layers.map((l, idx) => ({
+          id: l.id || ('migrated-' + idx),
+          psdLayerId: l.psdLayerId ?? null,
+          name: l.name || 'Layer',
+          type: l.type || 'raster',
+          parentId: l.parentId ?? null,
+          children: [],
+          originalIndex: idx,
+          visible: l.visible !== false,
+          opacity: l.opacity ?? 1,
+          blendMode: l.blendMode || 'normal',
+          blendModeKey: l.blendModeKey || 'norm',
+          canvasCompositeOp: l.canvasCompositeOp || 'source-over',
+          locked: !!l.locked,
+          originalBounds: l.originalBounds || {
+            left: l.left || 0, top: l.top || 0,
+            width: l.width || 0, height: l.height || 0,
+            right: (l.left || 0) + (l.width || 0), bottom: (l.top || 0) + (l.height || 0)
+          },
+          ...l
+        }));
+      }
+      return tpl;
+    }
+
     async function parsePsdFile(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = async (e) => {
           try {
             const arrayBuffer = e.target.result;
+            // 1. Kiểm tra trực tiếp cấu trúc nhị phân PSD (exact binary record count, lsct, blend keys, resolution)
+            const binaryInfo = inspectPsdBinaryStructure(arrayBuffer);
+
+            // 2. Phân tích bằng ag-psd (giữ toàn bộ layer canvas, composite, text, placedLayer, effects, mask)
             const psd = agPsd.readPsd(arrayBuffer, {
               skipLayerImageData: false,
               skipCompositeImageData: false,
-              skipThumbnail: true
+              skipThumbnail: false
             });
 
-            const width = psd.width || 1200;
-            const height = psd.height || 1600;
-            const parsedLayers = [];
-            const frameKeywords = ['photo', 'image', 'img', 'frame', 'khung', 'anh', 'ảnh', 'placeholder', 'mask', 'pic'];
+            const width = psd.width || binaryInfo.width || 1200;
+            const height = psd.height || binaryInfo.height || 1600;
+            const resolutionDpi = Math.round(psd.imageResources?.resolutionInfo?.horizontalResolution || binaryInfo.resolutionDpi || 72);
+            const bitDepth = psd.bitsPerChannel || binaryInfo.bitDepth || 8;
+            const colorMode = PSD_COLOR_MODES[psd.colorMode] || binaryInfo.colorMode || 'RGB';
 
-            function traverseLayers(children) {
-              if (!children || !Array.isArray(children)) return;
+            const frameKeywords = ['photo', 'image', 'img', 'frame', 'khung', 'anh', 'ảnh', 'placeholder', 'mask', 'pic'];
+            const report = {
+              fileName: file.name,
+              width, height, resolutionDpi, bitDepth, colorMode,
+              binaryTotalRecords: binaryInfo.totalLayerRecords,
+              groupDividerRecords: binaryInfo.groupDividerCount,
+              totalNodes: 0,
+              groupCount: 0,
+              textLayerCount: 0,
+              smartObjectCount: 0,
+              adjustmentCount: 0,
+              rasterCount: 0,
+              frameCount: 0,
+              accurateRenderCount: 0,
+              fallbackRenderCount: 0,
+              negativeBoundLayers: [],
+              fontsDetected: [],
+              missingFonts: [],
+              blendModesUsed: {},
+              unsupportedFeatures: [],
+              pixelDiff: null
+            };
+            const fontMap = new Map();
+            let seqIdx = 0;
+
+            function buildNodeTree(children, parentId = null) {
+              const nodes = [];
+              if (!Array.isArray(children)) return nodes;
+
+              // ag-psd trả về children theo đúng thứ tự bottom-to-top của PSD
               for (const layer of children) {
-                if (layer.children && layer.children.length > 0) {
-                  traverseLayers(layer.children);
-                  continue;
-                }
+                const currentIdx = seqIdx++;
+                const psdLayerId = layer.id !== undefined ? layer.id : null;
+                const binRec = (psdLayerId !== null && binaryInfo.recordsByLayerId[psdLayerId]) || null;
+                const uniqueId = `psd-n${currentIdx}-${psdLayerId !== null ? 'id' + psdLayerId : Math.random().toString(36).slice(2, 7)}`;
 
                 const name = layer.name || 'Layer';
                 const lowerName = name.toLowerCase();
-                const left = layer.left || 0;
-                const top = layer.top || 0;
-                const w = (layer.right !== undefined ? layer.right - left : (layer.canvas ? layer.canvas.width : 100));
-                const h = (layer.bottom !== undefined ? layer.bottom - top : (layer.canvas ? layer.canvas.height : 100));
-                const opacity = layer.opacity !== undefined ? layer.opacity : 1;
+                const left = layer.left ?? 0;
+                const top = layer.top ?? 0;
+                const right = layer.right !== undefined ? layer.right : (left + (layer.canvas ? layer.canvas.width : 0));
+                const bottom = layer.bottom !== undefined ? layer.bottom : (top + (layer.canvas ? layer.canvas.height : 0));
+                const w = Math.max(0, right - left);
+                const h = Math.max(0, bottom - top);
+
+                const opacity = layer.opacity !== undefined ? +layer.opacity.toFixed(4) : (binRec ? binRec.opacity : 1);
                 const visible = layer.hidden !== true;
+                const locked = Boolean(layer.protected && (layer.protected.position || layer.protected.composite || layer.protected.transparency));
+                const clipping = Boolean(layer.clipping || binRec?.clipping);
+                const hasMask = Boolean(layer.mask || binRec?.hasMask);
 
-                if (layer.text && layer.text.text) {
-                  const style = layer.text.style || {};
-                  const fillCol = style.fillColor
-                    ? `rgb(${Math.round(style.fillColor.r || 0)}, ${Math.round(style.fillColor.g || 0)}, ${Math.round(style.fillColor.b || 0)})`
-                    : '#ffffff';
-                  parsedLayers.push({
-                    id: 'psd-txt-' + Math.random().toString(36).slice(2, 9),
-                    name, type: 'text',
-                    text: layer.text.text.replace(/\r/g, '\n'),
-                    left, top,
-                    fontSize: Math.round(style.fontSize || 42),
-                    fontFamily: 'Be Vietnam Pro', fontWeight: 'normal',
-                    fill: fillCol, textAlign: 'left', charSpacing: 0, lineHeight: 1.2,
-                    opacity, visible, locked: false
+                const rawBlend = layer.blendMode || binRec?.blendKey || 'normal';
+                const blendInfo = mapPsdBlendMode(rawBlend);
+                report.blendModesUsed[blendInfo.original] = (report.blendModesUsed[blendInfo.original] || 0) + 1;
+                if (!blendInfo.supported && !blendInfo.isPassThrough) {
+                  report.unsupportedFeatures.push(`Layer "${name}" (ID ${psdLayerId ?? currentIdx}): ${blendInfo.fallbackNote}`);
+                }
+
+                const originalBounds = { left, top, right, bottom, width: w, height: h };
+                if (left < 0 || top < 0 || right > width || bottom > height) {
+                  report.negativeBoundLayers.push({ id: uniqueId, psdLayerId, name, left, top, right, bottom });
+                }
+
+                // 1. GROUP NODE (không flatten!)
+                if (Array.isArray(layer.children)) {
+                  report.groupCount++;
+                  report.totalNodes++;
+                  const childNodes = buildNodeTree(layer.children, uniqueId);
+                  nodes.push({
+                    id: uniqueId,
+                    psdLayerId,
+                    name,
+                    type: 'group',
+                    parentId,
+                    children: childNodes,
+                    originalIndex: currentIdx,
+                    opened: layer.opened !== false,
+                    visible,
+                    opacity,
+                    blendMode: blendInfo.original,
+                    blendModeKey: blendInfo.key,
+                    canvasCompositeOp: blendInfo.canvasOp,
+                    locked,
+                    clipping,
+                    hasMask,
+                    originalBounds,
+                    originalMetadata: {
+                      sectionDivider: binRec?.lsctType ?? (layer.opened === false ? 2 : 1),
+                      tags: binRec?.tags || []
+                    }
                   });
                   continue;
                 }
 
-                const isFrameByKeyword = frameKeywords.some(kw => lowerName.includes(kw));
-                if ((isFrameByKeyword || layer.clipping) && w > 20 && h > 20) {
-                  parsedLayers.push({
-                    id: 'psd-frame-' + Math.random().toString(36).slice(2, 9),
-                    name, type: 'frame',
+                report.totalNodes++;
+                const layerEffects = layer.effects || null;
+                if (layerEffects) {
+                  const fxKeys = Object.keys(layerEffects).filter(k => k !== 'disabled' && layerEffects[k]);
+                  if (fxKeys.length > 0) {
+                    report.unsupportedFeatures.push(`Layer "${name}" (ID ${psdLayerId ?? currentIdx}): Layer Effects (${fxKeys.join(', ')}) — giữ hình render gốc từ Photoshop`);
+                  }
+                }
+
+                // 2. ADJUSTMENT LAYER (e.g. levl, hue2, curves...)
+                if (layer.adjustment || (binRec && binRec.tags.some(tk => ['levl', 'hue2', 'curv', 'brit', 'expA', 'vibA', 'blnc', 'phfl'].includes(tk)) && w === 0 && h === 0)) {
+                  report.adjustmentCount++;
+                  const adjType = layer.adjustment?.type || binRec?.tags.find(tk => ['levl', 'hue2', 'curv', 'brit'].includes(tk)) || 'adjustment';
+                  report.unsupportedFeatures.push(`Layer "${name}" (ID ${psdLayerId ?? currentIdx}): Adjustment Layer (${adjType}) không thể áp dụng trực tiếp trên Fabric Canvas`);
+                  nodes.push({
+                    id: uniqueId,
+                    psdLayerId,
+                    name,
+                    type: 'adjustment',
+                    parentId,
+                    children: [],
+                    originalIndex: currentIdx,
+                    visible,
+                    opacity,
+                    blendMode: blendInfo.original,
+                    blendModeKey: blendInfo.key,
+                    canvasCompositeOp: blendInfo.canvasOp,
+                    locked,
+                    clipping,
+                    hasMask,
+                    originalBounds,
+                    originalMetadata: {
+                      adjustmentType: adjType,
+                      adjustmentData: layer.adjustment || null,
+                      unsupported: true,
+                      tags: binRec?.tags || []
+                    }
+                  });
+                  continue;
+                }
+
+                // Tạo ảnh render gốc từ Photoshop (layer.canvas) để dùng cho raster, smart object, hoặc text fallback
+                const renderedDataUrl = (layer.canvas && layer.canvas.width > 0 && layer.canvas.height > 0)
+                  ? layer.canvas.toDataURL('image/png')
+                  : null;
+
+                // 3. TEXT LAYER (TySh)
+                if (layer.text && typeof layer.text.text === 'string') {
+                  report.textLayerCount++;
+                  const te = extractPsdTextEngineMetadata(layer);
+                  const fontLoaded = isFontAvailableInBrowser(te.fontFamily);
+                  if (!fontMap.has(te.fontFamily)) {
+                    fontMap.set(te.fontFamily, { name: te.fontFamily, loaded: fontLoaded });
+                  }
+
+                  // Nếu font thiếu hoặc có transform/caps phức tạp -> ưu tiên dùng renderedDataUrl fallback để BẢO TOÀN 100% THIẾT KẾ GỐC
+                  const useFallback = Boolean(renderedDataUrl && (!fontLoaded || te.styleRunsCount > 1 || te.fontCaps === 'smallCaps'));
+                  const fallbackReason = !fontLoaded
+                    ? `Thiếu font "${te.fontFamily}" trên hệ thống — đang hiển thị bản render gốc từ Photoshop để bảo toàn bố cục`
+                    : (te.styleRunsCount > 1 ? 'Text có nhiều style runs — giữ bản render gốc làm fallback' : '');
+
+                  if (useFallback) report.fallbackRenderCount++;
+                  else report.accurateRenderCount++;
+
+                  nodes.push({
+                    id: uniqueId,
+                    psdLayerId,
+                    name,
+                    type: 'text',
+                    parentId,
+                    children: [],
+                    originalIndex: currentIdx,
                     left, top, width: w, height: h,
-                    fill: '#27272a', opacity, visible, locked: false
+                    text: te.displayText,
+                    fontSize: te.effectiveFontSize,
+                    fontFamily: te.fontFamily,
+                    fontWeight: te.fontWeight,
+                    fontStyle: te.fontStyle,
+                    fill: te.fillColor,
+                    textAlign: te.textAlign,
+                    charSpacing: te.tracking,
+                    lineHeight: te.lineHeight,
+                    opacity,
+                    visible,
+                    locked,
+                    clipping,
+                    hasMask,
+                    blendMode: blendInfo.original,
+                    blendModeKey: blendInfo.key,
+                    canvasCompositeOp: blendInfo.canvasOp,
+                    blendSupported: blendInfo.supported,
+                    fallbackUsed: useFallback,
+                    fallbackReason,
+                    fallbackDataUrl: renderedDataUrl,
+                    originalBounds,
+                    originalMetadata: {
+                      textEngine: te,
+                      effects: layerEffects,
+                      fontLoaded,
+                      tags: binRec?.tags || []
+                    }
                   });
                   continue;
                 }
 
-                if (layer.canvas && w > 0 && h > 0) {
-                  const dataUrl = layer.canvas.toDataURL('image/png');
-                  parsedLayers.push({
-                    id: 'psd-img-' + Math.random().toString(36).slice(2, 9),
-                    name, type: 'raster',
-                    dataUrl, left, top, width: w, height: h,
-                    opacity, visible, locked: false
+                // 4. SMART OBJECT (PlLd / SoLd)
+                if (layer.placedLayer || (binRec && (binRec.tags.includes('PlLd') || binRec.tags.includes('SoLd')))) {
+                  report.smartObjectCount++;
+                  report.fallbackRenderCount++;
+                  const soMeta = layer.placedLayer ? {
+                    id: layer.placedLayer.id,
+                    type: layer.placedLayer.type,
+                    width: layer.placedLayer.width,
+                    height: layer.placedLayer.height,
+                    resolution: layer.placedLayer.resolution,
+                    transform: layer.placedLayer.transform || null,
+                    warp: layer.placedLayer.warp ? { style: layer.placedLayer.warp.style } : null
+                  } : { id: null, type: 'placed' };
+
+                  nodes.push({
+                    id: uniqueId,
+                    psdLayerId,
+                    name,
+                    type: 'smartObject',
+                    parentId,
+                    children: [],
+                    originalIndex: currentIdx,
+                    left, top, width: w, height: h,
+                    dataUrl: renderedDataUrl,
+                    opacity,
+                    visible,
+                    locked,
+                    clipping,
+                    hasMask,
+                    blendMode: blendInfo.original,
+                    blendModeKey: blendInfo.key,
+                    canvasCompositeOp: blendInfo.canvasOp,
+                    blendSupported: blendInfo.supported,
+                    fallbackUsed: true,
+                    fallbackReason: 'Smart Object (PlLd/SoLd) — giữ hình render gốc & toàn bộ metadata nguồn',
+                    originalBounds,
+                    originalMetadata: {
+                      smartObject: soMeta,
+                      effects: layerEffects,
+                      tags: binRec?.tags || []
+                    }
+                  });
+                  continue;
+                }
+
+                // 5. PHOTO FRAME (chỉ nhận diện frame khi tên chứa từ khóa khung ảnh rõ ràng VÀ không phải layer có ảnh nội dung đặc biệt với blend mode khác normal)
+                const isFrameByKeyword = frameKeywords.some(kw => lowerName.includes(kw));
+                if (isFrameByKeyword && w > 20 && h > 20 && !renderedDataUrl) {
+                  report.frameCount++;
+                  report.accurateRenderCount++;
+                  nodes.push({
+                    id: uniqueId,
+                    psdLayerId,
+                    name,
+                    type: 'frame',
+                    parentId,
+                    children: [],
+                    originalIndex: currentIdx,
+                    left, top, width: w, height: h,
+                    fill: '#27272a',
+                    opacity, visible, locked, clipping, hasMask,
+                    blendMode: blendInfo.original,
+                    blendModeKey: blendInfo.key,
+                    canvasCompositeOp: blendInfo.canvasOp,
+                    originalBounds,
+                    originalMetadata: { tags: binRec?.tags || [] }
+                  });
+                  continue;
+                }
+
+                // 6. RASTER LAYER
+                if (renderedDataUrl && w > 0 && h > 0) {
+                  report.rasterCount++;
+                  if (blendInfo.supported) report.accurateRenderCount++;
+                  else report.fallbackRenderCount++;
+
+                  nodes.push({
+                    id: uniqueId,
+                    psdLayerId,
+                    name,
+                    type: 'raster',
+                    parentId,
+                    children: [],
+                    originalIndex: currentIdx,
+                    dataUrl: renderedDataUrl,
+                    left, top, width: w, height: h,
+                    opacity, visible, locked, clipping, hasMask,
+                    blendMode: blendInfo.original,
+                    blendModeKey: blendInfo.key,
+                    canvasCompositeOp: blendInfo.canvasOp,
+                    blendSupported: blendInfo.supported,
+                    fallbackUsed: !blendInfo.supported,
+                    fallbackReason: blendInfo.fallbackNote || '',
+                    originalBounds,
+                    originalMetadata: {
+                      effects: layerEffects,
+                      mask: layer.mask ? { left: layer.mask.left, top: layer.mask.top, right: layer.mask.right, bottom: layer.mask.bottom, defaultColor: layer.mask.defaultColor } : null,
+                      tags: binRec?.tags || []
+                    }
                   });
                 }
               }
+              return nodes;
             }
 
-            traverseLayers(psd.children);
+            const layerTree = buildNodeTree(psd.children, null);
+            const flatRenderLayers = mapPsdTreeToFabricOrder(layerTree);
 
+            report.fontsDetected = Array.from(fontMap.values());
+            report.missingFonts = report.fontsDetected.filter(f => !f.loaded).map(f => f.name);
+
+            // Lưu Composite Image gốc làm chuẩn đối chiếu (Original Preview / Overlay / Difference Map)
+            let compositeImage = null;
             let thumbnail = '';
             if (psd.canvas) {
+              compositeImage = psd.canvas.toDataURL('image/jpeg', 0.92);
               const tCanvas = document.createElement('canvas');
               const tScale = 240 / width;
               tCanvas.width = 240;
               tCanvas.height = Math.round(height * tScale);
               const tCtx = tCanvas.getContext('2d');
               tCtx.drawImage(psd.canvas, 0, 0, tCanvas.width, tCanvas.height);
-              thumbnail = tCanvas.toDataURL('image/jpeg', 0.8);
+              thumbnail = tCanvas.toDataURL('image/jpeg', 0.82);
             } else {
               const c = document.createElement('canvas');
               c.width = 240; c.height = Math.round(240 * (height / width));
@@ -1563,16 +2262,23 @@
             if (height > width) tags.push('Dọc');
             else if (width > height) tags.push('Ngang');
             else tags.push('Vuông');
-
-            const frameCount = parsedLayers.filter(l => l.type === 'frame').length;
-            if (frameCount > 1) tags.push('Nhiều ảnh');
+            if (report.frameCount > 1) tags.push('Nhiều ảnh');
 
             resolve({
               id: 'tpl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              schemaVersion: 3,
               name: file.name.replace(/\.psd$/i, ''),
               createdAt: Date.now(),
-              width, height, tags, thumbnail,
-              layers: parsedLayers,
+              width, height,
+              resolutionDpi,
+              colorMode,
+              bitDepth,
+              tags,
+              thumbnail,
+              compositeImage,
+              layerTree,
+              layers: flatRenderLayers,
+              psdReport: report,
               isBuiltIn: false
             });
           } catch (err) {
@@ -2003,20 +2709,31 @@
 
     async function loadTemplateToCanvas(template) {
       if (!template) return;
+      migrateTemplateSchema(template);
       state.activeTemplateId = template.id;
       state.nativeWidth = template.width;
       state.nativeHeight = template.height;
 
-      const frameCount = template.layers.filter(l => l.type === 'frame').length;
+      // Luôn ánh xạ thứ tự render từ layerTree bằng mapPsdTreeToFabricOrder nếu có
+      const renderLayers = Array.isArray(template.layerTree)
+        ? mapPsdTreeToFabricOrder(template.layerTree)
+        : (template.layers || []);
+      template.layers = renderLayers;
+
+      const frameCount = renderLayers.filter(l => l.type === 'frame').length;
       document.getElementById('current-doc-name').textContent = template.name;
       document.getElementById('current-doc-size').textContent = `${template.width} × ${template.height} px`;
       document.getElementById('current-doc-frames').textContent = `${frameCount} khung`;
 
+      // Reset chế độ so sánh về Editable Layers
+      setPsdViewMode('editable');
+      updatePsdFidelityBar(template);
+
       clearCanvasSelection();
       state.canvas.clear();
-      state.canvas.setBackgroundColor('#18181b', () => {});
+      state.canvas.setBackgroundColor(template.psdReport ? '#ffffff' : '#18181b', () => {});
 
-      for (const layer of template.layers) {
+      for (const layer of renderLayers) {
         await addLayerObjectToCanvas(layer);
       }
 
@@ -2033,71 +2750,114 @@
         renderAlbumPagesStrip();
         scheduleRealtimeProjectSave();
       }
+
+      if (template.psdReport?.missingFonts?.length > 0) {
+        showToast(`Thiếu font PSD: ${template.psdReport.missingFonts.join(', ')} — đang giữ ảnh render gốc để không sai bố cục!`, 'warning');
+      }
+    }
+
+    function attachCommonPsdProps(obj, layer) {
+      if (!obj || !layer) return obj;
+      obj.customId = layer.id || ('obj-' + Math.random().toString(36).slice(2, 8));
+      obj.psdLayerId = layer.psdLayerId ?? null;
+      obj.parentId = layer.parentId ?? null;
+      obj.customName = layer.name || 'Layer';
+      obj.isLocked = !!layer.locked;
+      obj.psdBlendMode = layer.blendMode || 'normal';
+      obj.psdBlendModeKey = layer.blendModeKey || 'norm';
+      obj.psdBlendSupported = layer.blendSupported !== false;
+      obj.originalBounds = layer.originalBounds || null;
+      obj.originalMetadata = layer.originalMetadata || null;
+      obj.fallbackUsed = !!layer.fallbackUsed;
+      obj.fallbackReason = layer.fallbackReason || '';
+      obj.fallbackDataUrl = layer.fallbackDataUrl || null;
+      const gco = layer.canvasCompositeOp || mapPsdBlendMode(layer.blendMode || 'normal').canvasOp;
+      if (gco && gco !== 'source-over') {
+        obj.set('globalCompositeOperation', gco);
+      }
+      return obj;
     }
 
     function addLayerObjectToCanvas(layer) {
       return new Promise((resolve) => {
+        const effOpacity = layer.effectiveOpacity !== undefined ? layer.effectiveOpacity : (layer.opacity ?? 1);
+        const effVisible = layer.effectiveVisible !== undefined ? layer.effectiveVisible : (layer.visible !== false);
+
         if (layer.type === 'shape') {
           const rect = new fabric.Rect({
             left: layer.left, top: layer.top,
             width: layer.width, height: layer.height,
             fill: layer.fill || '#ffffff',
-            opacity: layer.opacity ?? 1,
-            visible: layer.visible !== false,
+            opacity: effOpacity,
+            visible: effVisible,
             selectable: !layer.locked,
             evented: !layer.locked
           });
-          rect.customId = layer.id;
-          rect.customName = layer.name;
           rect.customType = 'shape';
-          rect.isLocked = !!layer.locked;
+          attachCommonPsdProps(rect, layer);
           state.canvas.add(rect);
           resolve(rect);
         } else if (layer.type === 'frame') {
-          const frame = createPhotoFrameObject(layer);
+          const frame = createPhotoFrameObject({ ...layer, opacity: effOpacity, visible: effVisible });
+          attachCommonPsdProps(frame, layer);
           state.canvas.add(frame);
           resolve(frame);
+        } else if (layer.type === 'text' && layer.fallbackUsed && layer.fallbackDataUrl) {
+          // Text layer ở chế độ Fallback (giữ nguyên bản render gốc từ Photoshop khi thiếu font / phức tạp)
+          fabric.Image.fromURL(layer.fallbackDataUrl, (img) => {
+            img.set({
+              left: layer.left, top: layer.top,
+              opacity: effOpacity,
+              visible: effVisible,
+              objectCaching: false,
+              selectable: !layer.locked,
+              evented: !layer.locked
+            });
+            img.customType = 'textFallback';
+            attachCommonPsdProps(img, layer);
+            state.canvas.add(img);
+            resolve(img);
+          });
         } else if (layer.type === 'text') {
-          const textbox = new fabric.IText(layer.text || 'Văn bản mới', {
+          const te = layer.originalMetadata?.textEngine || {};
+          const textbox = new fabric.IText(layer.text || te.displayText || 'Văn bản mới', {
             left: layer.left, top: layer.top,
             originX: layer.originX || 'left',
-            fontSize: layer.fontSize || 48,
-            fontFamily: layer.fontFamily || 'Be Vietnam Pro',
-            fontWeight: layer.fontWeight || 'normal',
-            fontStyle: layer.fontStyle || 'normal',
-            fill: layer.fill || '#ffffff',
-            textAlign: layer.textAlign || 'left',
-            charSpacing: layer.charSpacing || 0,
-            lineHeight: layer.lineHeight || 1.2,
+            fontSize: layer.fontSize || te.effectiveFontSize || 48,
+            fontFamily: layer.fontFamily || te.fontFamily || 'sans-serif',
+            fontWeight: layer.fontWeight || te.fontWeight || 'normal',
+            fontStyle: layer.fontStyle || te.fontStyle || 'normal',
+            fill: layer.fill || te.fillColor || '#ffffff',
+            textAlign: layer.textAlign || te.textAlign || 'left',
+            charSpacing: layer.charSpacing ?? te.tracking ?? 0,
+            lineHeight: layer.lineHeight ?? te.lineHeight ?? 1.2,
+            angle: layer.angle ?? te.rotationDeg ?? 0,
             stroke: layer.stroke || null,
             strokeWidth: layer.strokeWidth || 0,
             paintFirst: 'stroke',
             textBackgroundColor: layer.textBackgroundColor || '',
             shadow: layer.shadow ? new fabric.Shadow(layer.shadow) : null,
-            opacity: layer.opacity ?? 1,
-            visible: layer.visible !== false,
+            opacity: effOpacity,
+            visible: effVisible,
             selectable: !layer.locked,
             evented: !layer.locked
           });
-          textbox.customId = layer.id;
-          textbox.customName = layer.name;
           textbox.customType = 'text';
-          textbox.isLocked = !!layer.locked;
+          attachCommonPsdProps(textbox, layer);
           state.canvas.add(textbox);
           resolve(textbox);
-        } else if (layer.type === 'raster' && layer.dataUrl) {
+        } else if ((layer.type === 'raster' || layer.type === 'smartObject') && layer.dataUrl) {
           fabric.Image.fromURL(layer.dataUrl, (img) => {
             img.set({
               left: layer.left, top: layer.top,
-              opacity: layer.opacity ?? 1,
-              visible: layer.visible !== false,
+              opacity: effOpacity,
+              visible: effVisible,
+              objectCaching: false,
               selectable: !layer.locked,
               evented: !layer.locked
             });
-            img.customId = layer.id;
-            img.customName = layer.name;
-            img.customType = 'raster';
-            img.isLocked = !!layer.locked;
+            img.customType = layer.type;
+            attachCommonPsdProps(img, layer);
             state.canvas.add(img);
             resolve(img);
           });
@@ -2581,6 +3341,8 @@
         .map(o => {
           const base = {
             customId: o.customId,
+            psdLayerId: o.psdLayerId ?? null,
+            parentId: o.parentId ?? null,
             customName: o.customName,
             customType: o.customType,
             left: o.left, top: o.top,
@@ -2588,7 +3350,16 @@
             angle: o.angle,
             opacity: o.opacity,
             visible: o.visible,
-            isLocked: o.isLocked
+            isLocked: o.isLocked,
+            blendMode: o.psdBlendMode || 'normal',
+            blendModeKey: o.psdBlendModeKey || 'norm',
+            canvasCompositeOp: o.globalCompositeOperation || 'source-over',
+            blendSupported: o.psdBlendSupported !== false,
+            fallbackUsed: !!o.fallbackUsed,
+            fallbackReason: o.fallbackReason || '',
+            fallbackDataUrl: o.fallbackDataUrl || null,
+            originalBounds: o.originalBounds || null,
+            originalMetadata: o.originalMetadata || null
           };
           if (o.customType === 'shape') {
             base.width = o.width; base.height = o.height; base.fill = o.fill;
@@ -2621,8 +3392,11 @@
               color: o.shadow.color, blur: o.shadow.blur,
               offsetX: o.shadow.offsetX, offsetY: o.shadow.offsetY
             } : null;
-          } else if (o.customType === 'raster') {
+          } else if (o.customType === 'raster' || o.customType === 'smartObject') {
             base.dataUrl = o.getSrc();
+          } else if (o.customType === 'textFallback') {
+            base.fallbackDataUrl = o.fallbackDataUrl || o.getSrc();
+            base.fallbackUsed = true;
           }
           return base;
         });
@@ -2656,8 +3430,10 @@
             }
           }
         } else {
+          const restoreType = item.customType === 'textFallback' ? 'text' : item.customType;
           const added = await addLayerObjectToCanvas({
-            id: item.customId, name: item.customName, type: item.customType,
+            id: item.customId, psdLayerId: item.psdLayerId, parentId: item.parentId,
+            name: item.customName, type: restoreType,
             left: item.left, top: item.top,
             width: item.width, height: item.height,
             fill: item.fill, text: item.text, originX: item.originX,
@@ -2669,6 +3445,11 @@
             textBackgroundColor: item.textBackgroundColor,
             shadow: item.shadow,
             dataUrl: item.dataUrl,
+            blendMode: item.blendMode, blendModeKey: item.blendModeKey,
+            canvasCompositeOp: item.canvasCompositeOp, blendSupported: item.blendSupported,
+            fallbackUsed: item.fallbackUsed, fallbackReason: item.fallbackReason,
+            fallbackDataUrl: item.fallbackDataUrl,
+            originalBounds: item.originalBounds, originalMetadata: item.originalMetadata,
             opacity: item.opacity, visible: item.visible, locked: item.isLocked
           });
           if (added) {
@@ -3283,9 +4064,58 @@
           document.getElementById('input-text-bg-color').value = bgHex;
         }
       } else {
-        document.getElementById('inspector-title').textContent = 'Thuộc tính Layer';
+        document.getElementById('inspector-title').textContent =
+          obj.customType === 'smartObject' ? 'Smart Object (PlLd/SoLd)' :
+          obj.customType === 'textFallback' ? 'Text Layer (Render gốc Photoshop)' :
+          'Thuộc tính Layer';
         genEl.classList.remove('hidden');
         document.getElementById('generic-layer-name').textContent = obj.customName || 'Layer';
+
+        const badgeEl = document.getElementById('generic-layer-badge');
+        const infoEl = document.getElementById('generic-layer-psd-info');
+        const tfActions = document.getElementById('generic-text-fallback-actions');
+        const uploadFontLbl = document.getElementById('label-upload-missing-font');
+
+        const infoLines = [];
+        if (obj.psdLayerId !== null && obj.psdLayerId !== undefined) infoLines.push(`PSD ID: #${obj.psdLayerId}`);
+        if (obj.originalBounds) {
+          const b = obj.originalBounds;
+          infoLines.push(`Bounds: (${b.left}, ${b.top}) • ${b.width}×${b.height}px`);
+        }
+        if (obj.psdBlendMode && obj.psdBlendMode !== 'normal') {
+          infoLines.push(`Blend: ${obj.psdBlendMode} (${obj.psdBlendModeKey})${obj.psdBlendSupported ? '' : ' [Fallback]'}`);
+        }
+
+        if (obj.customType === 'smartObject') {
+          badgeEl.textContent = 'SMART OBJECT';
+          badgeEl.classList.remove('hidden');
+          const so = obj.originalMetadata?.smartObject;
+          if (so?.id) infoLines.push(`SO UUID: ${String(so.id).slice(0, 18)}...`);
+          infoLines.push('Trạng thái: Chỉ đọc (giữ hình render gốc)');
+          tfActions.classList.add('hidden');
+        } else if (obj.customType === 'textFallback') {
+          badgeEl.textContent = 'TySh FALLBACK';
+          badgeEl.classList.remove('hidden');
+          const te = obj.originalMetadata?.textEngine;
+          if (te) {
+            infoLines.push(`Font gốc: ${te.fontFamily}`);
+            infoLines.push(`Size: ${te.effectiveFontSize}px (gốc ${te.rawFontSize} × ${te.scaleY})`);
+            infoLines.push(`Align: ${te.justification} • Track: ${te.tracking}`);
+            if (uploadFontLbl) uploadFontLbl.textContent = `Tải font "${te.fontFamily}" (.TTF/.OTF)`;
+          }
+          if (obj.fallbackReason) infoLines.push(`Lý do: ${obj.fallbackReason}`);
+          tfActions.classList.remove('hidden');
+        } else {
+          badgeEl.classList.add('hidden');
+          tfActions.classList.add('hidden');
+        }
+
+        if (infoLines.length > 0) {
+          infoEl.innerHTML = infoLines.map(l => `<div class="truncate" title="${l}">${l}</div>`).join('');
+          infoEl.classList.remove('hidden');
+        } else {
+          infoEl.classList.add('hidden');
+        }
       }
     }
 
@@ -3326,59 +4156,179 @@
       pushHistory();
     }
 
+    function togglePsdGroupVisibility(groupNode, nextVisible) {
+      groupNode.visible = nextVisible;
+      const walk = (nodes) => {
+        for (const n of nodes || []) {
+          if (n.type === 'group') {
+            walk(n.children);
+          } else {
+            const cObj = state.canvas.getObjects().find(o => o.customId === n.id);
+            if (cObj) {
+              cObj.visible = nextVisible && (n.visible !== false);
+              if (cObj.linkedImage) cObj.linkedImage.visible = cObj.visible;
+            }
+          }
+        }
+      };
+      walk(groupNode.children);
+      state.canvas.requestRenderAll();
+      renderLayersPanel();
+      pushHistory();
+    }
+
     function renderLayersPanel() {
       const list = document.getElementById('layers-list');
       list.innerHTML = '';
 
-      const objects = state.canvas.getObjects().filter(o => o.customType).slice().reverse();
-      let draggedObj = null;
+      const activeTpl = state.templates.find(t => t.id === state.activeTemplateId);
+      const hasGroupTree = Boolean(
+        activeTpl &&
+        Array.isArray(activeTpl.layerTree) &&
+        activeTpl.layerTree.some(n => n.type === 'group')
+      );
 
-      objects.forEach((obj, visualIdx) => {
-        const isSelected = state.selectedObject === obj;
-        const displayTitle = getLayerDisplayTitle(obj);
-        const row = document.createElement('div');
-        row.draggable = true;
-        row.className = `group/layer flex items-center justify-between px-2 py-1.5 rounded-lg text-xs cursor-pointer transition ${isSelected ? 'bg-indigo-600/25 border border-indigo-500/50 text-white' : 'hover:bg-studio-800 text-zinc-300 border border-transparent'}`;
+      // Nếu template có cấu trúc Group Tree từ PSD -> hiển thị cây thư mục chuẩn Photoshop (trên xuống dưới)
+      if (hasGroupTree) {
+        const objById = new Map();
+        state.canvas.getObjects().filter(o => o.customType).forEach(o => objById.set(o.customId, o));
+        const renderedIds = new Set();
 
-        const iconMap = {
-          frame: 'frame',
-          text: 'type',
-          raster: 'image',
-          shape: 'square'
+        const renderTreeBranch = (nodes, depth = 0) => {
+          // Hiển thị top-to-bottom (ngược chiều bottom-to-top của mảng lưu trữ PSD)
+          const topDown = (nodes || []).slice().reverse();
+          topDown.forEach(node => {
+            const padLeft = 6 + depth * 14;
+            if (node.type === 'group') {
+              const isCollapsed = state.collapsedGroupIds.has(node.id);
+              const row = document.createElement('div');
+              row.style.paddingLeft = `${padLeft}px`;
+              row.className = 'flex items-center justify-between pr-2 py-1.5 rounded-lg text-xs bg-studio-850/60 hover:bg-studio-800 text-zinc-200 border border-studio-800/80 cursor-pointer transition';
+              row.innerHTML = `
+                <div class="flex items-center gap-1.5 truncate pr-1.5 flex-1 min-w-0">
+                  <button class="btn-grp-fold p-0.5 text-zinc-400 hover:text-white shrink-0">
+                    <i data-lucide="${isCollapsed ? 'chevron-right' : 'chevron-down'}" class="w-3 h-3"></i>
+                  </button>
+                  <i data-lucide="folder" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+                  <span class="truncate font-semibold" title="${node.name}">${node.name}</span>
+                  <span class="text-[9px] font-mono text-zinc-500 shrink-0">(${(node.children || []).length})</span>
+                </div>
+                <button class="btn-grp-vis p-1 rounded hover:bg-studio-700 ${node.visible !== false ? 'text-zinc-300' : 'text-zinc-600'} shrink-0" title="Ẩn / Hiện cả nhóm">
+                  <i data-lucide="${node.visible !== false ? 'eye' : 'eye-off'}" class="w-3 h-3"></i>
+                </button>
+              `;
+              row.querySelector('.btn-grp-fold').addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (state.collapsedGroupIds.has(node.id)) state.collapsedGroupIds.delete(node.id);
+                else state.collapsedGroupIds.add(node.id);
+                renderLayersPanel();
+              });
+              row.addEventListener('click', () => {
+                if (state.collapsedGroupIds.has(node.id)) state.collapsedGroupIds.delete(node.id);
+                else state.collapsedGroupIds.add(node.id);
+                renderLayersPanel();
+              });
+              row.querySelector('.btn-grp-vis').addEventListener('click', (e) => {
+                e.stopPropagation();
+                togglePsdGroupVisibility(node, node.visible === false);
+              });
+              list.appendChild(row);
+              if (!isCollapsed) {
+                renderTreeBranch(node.children, depth + 1);
+              }
+              return;
+            }
+
+            if (node.type === 'adjustment') {
+              const row = document.createElement('div');
+              row.style.paddingLeft = `${padLeft + 14}px`;
+              row.className = 'flex items-center justify-between pr-2 py-1 rounded-lg text-[11px] text-zinc-500 italic';
+              row.innerHTML = `
+                <div class="flex items-center gap-1.5 truncate min-w-0">
+                  <i data-lucide="sliders" class="w-3 h-3 text-purple-400/70 shrink-0"></i>
+                  <span class="truncate">${node.name}</span>
+                  <span class="px-1 rounded bg-purple-500/15 text-purple-300 text-[8px] font-mono not-italic shrink-0">ADJ:${node.originalMetadata?.adjustmentType || '?'}</span>
+                </div>
+              `;
+              list.appendChild(row);
+              return;
+            }
+
+            const obj = objById.get(node.id);
+            if (!obj) return;
+            renderedIds.add(obj.customId);
+            appendCanvasLayerRow(list, obj, padLeft + 12, false);
+          });
         };
 
-        row.innerHTML = `
-          <div class="flex items-center gap-1.5 truncate pr-1.5 flex-1 min-w-0">
-            <span class="layer-drag-handle cursor-grab active:cursor-grabbing text-zinc-600 hover:text-zinc-300 shrink-0" title="Kéo thả lên / xuống để đổi thứ tự layer">
-              <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
-            </span>
-            <i data-lucide="${iconMap[obj.customType] || 'layers'}" class="w-3.5 h-3.5 shrink-0 ${obj.customType === 'frame' ? 'text-indigo-400' : obj.customType === 'text' ? 'text-amber-300' : 'text-zinc-400'}"></i>
-            <span class="layer-title-label truncate" title="${displayTitle}">${displayTitle}</span>
-          </div>
-          <div class="flex items-center gap-0.5 shrink-0">
-            <button class="btn-rename-layer opacity-0 group-hover/layer:opacity-100 p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-indigo-300 transition" title="Đổi tên layer">
-              <i data-lucide="pencil" class="w-3 h-3"></i>
-            </button>
-            <button class="btn-toggle-lock p-1 rounded hover:bg-studio-700 ${obj.isLocked ? 'text-amber-400' : 'text-zinc-500'}" title="Khóa / Mở khóa">
-              <i data-lucide="${obj.isLocked ? 'lock' : 'unlock'}" class="w-3 h-3"></i>
-            </button>
-            <button class="btn-toggle-vis p-1 rounded hover:bg-studio-700 ${obj.visible ? 'text-zinc-300' : 'text-zinc-600'}" title="Ẩn / Hiện">
-              <i data-lucide="${obj.visible ? 'eye' : 'eye-off'}" class="w-3 h-3"></i>
-            </button>
-          </div>
-        `;
+        renderTreeBranch(activeTpl.layerTree, 0);
 
+        // Hiển thị thêm các layer mới do người dùng thêm sau (ví dụ Thêm chữ) không có trong tree gốc
+        const extraObjs = state.canvas.getObjects().filter(o => o.customType && !renderedIds.has(o.customId)).slice().reverse();
+        extraObjs.forEach(obj => appendCanvasLayerRow(list, obj, 8, true));
+
+        lucide.createIcons();
+        return;
+      }
+
+      // Chế độ phẳng tiêu chuẩn cho template thường
+      const objects = state.canvas.getObjects().filter(o => o.customType).slice().reverse();
+      objects.forEach((obj) => appendCanvasLayerRow(list, obj, 8, true));
+      lucide.createIcons();
+    }
+
+    let _draggedLayerObj = null;
+    function appendCanvasLayerRow(list, obj, padLeft = 8, allowDrag = true) {
+      const isSelected = state.selectedObject === obj;
+      const displayTitle = getLayerDisplayTitle(obj);
+      const row = document.createElement('div');
+      row.draggable = allowDrag;
+      row.style.paddingLeft = `${padLeft}px`;
+      row.className = `group/layer flex items-center justify-between pr-2 py-1.5 rounded-lg text-xs cursor-pointer transition ${isSelected ? 'bg-indigo-600/25 border border-indigo-500/50 text-white' : 'hover:bg-studio-800 text-zinc-300 border border-transparent'}`;
+
+      const iconMap = {
+        frame: 'frame',
+        text: 'type',
+        textFallback: 'type',
+        smartObject: 'box',
+        raster: 'image',
+        shape: 'square'
+      };
+      const badgeHtml = [];
+      if (obj.customType === 'smartObject') badgeHtml.push('<span class="px-1 rounded bg-cyan-500/20 text-cyan-300 text-[8px] font-mono">SO</span>');
+      if (obj.customType === 'textFallback') badgeHtml.push('<span class="px-1 rounded bg-amber-500/20 text-amber-300 text-[8px] font-mono">FB</span>');
+      if (obj.psdBlendMode && obj.psdBlendMode !== 'normal') {
+        badgeHtml.push(`<span class="px-1 rounded ${obj.psdBlendSupported ? 'bg-indigo-500/20 text-indigo-300' : 'bg-rose-500/20 text-rose-300'} text-[8px] font-mono">${obj.psdBlendModeKey || obj.psdBlendMode}</span>`);
+      }
+
+      row.innerHTML = `
+        <div class="flex items-center gap-1.5 truncate pr-1.5 flex-1 min-w-0">
+          ${allowDrag ? `<span class="layer-drag-handle cursor-grab active:cursor-grabbing text-zinc-600 hover:text-zinc-300 shrink-0" title="Kéo thả lên / xuống để đổi thứ tự layer"><i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i></span>` : ''}
+          <i data-lucide="${iconMap[obj.customType] || 'layers'}" class="w-3.5 h-3.5 shrink-0 ${obj.customType === 'frame' ? 'text-indigo-400' : (obj.customType === 'text' || obj.customType === 'textFallback') ? 'text-amber-300' : obj.customType === 'smartObject' ? 'text-cyan-300' : 'text-zinc-400'}"></i>
+          <span class="layer-title-label truncate" title="${displayTitle}${obj.psdLayerId != null ? ' (PSD #' + obj.psdLayerId + ')' : ''}">${displayTitle}</span>
+          ${badgeHtml.join('')}
+        </div>
+        <div class="flex items-center gap-0.5 shrink-0">
+          <button class="btn-rename-layer opacity-0 group-hover/layer:opacity-100 p-1 rounded hover:bg-studio-700 text-zinc-400 hover:text-indigo-300 transition" title="Đổi tên layer">
+            <i data-lucide="pencil" class="w-3 h-3"></i>
+          </button>
+          <button class="btn-toggle-lock p-1 rounded hover:bg-studio-700 ${obj.isLocked ? 'text-amber-400' : 'text-zinc-500'}" title="Khóa / Mở khóa">
+            <i data-lucide="${obj.isLocked ? 'lock' : 'unlock'}" class="w-3 h-3"></i>
+          </button>
+          <button class="btn-toggle-vis p-1 rounded hover:bg-studio-700 ${obj.visible ? 'text-zinc-300' : 'text-zinc-600'}" title="Ẩn / Hiện">
+            <i data-lucide="${obj.visible ? 'eye' : 'eye-off'}" class="w-3 h-3"></i>
+          </button>
+        </div>
+      `;
+
+      if (allowDrag) {
         row.addEventListener('dragstart', (e) => {
-          if (e.target.closest('input')) {
-            e.preventDefault();
-            return;
-          }
-          draggedObj = obj;
+          if (e.target.closest('input')) { e.preventDefault(); return; }
+          _draggedLayerObj = obj;
           row.classList.add('opacity-50');
           e.dataTransfer.effectAllowed = 'move';
-          e.dataTransfer.setData('text/plain', obj.customId || String(visualIdx));
+          e.dataTransfer.setData('text/plain', obj.customId || '');
         });
-
         row.addEventListener('dragover', (e) => {
           e.preventDefault();
           e.dataTransfer.dropEffect = 'move';
@@ -3387,122 +4337,361 @@
           row.classList.toggle('layer-row-drag-over-top', isTopHalf);
           row.classList.toggle('layer-row-drag-over-bottom', !isTopHalf);
         });
-
         row.addEventListener('dragleave', () => {
           row.classList.remove('layer-row-drag-over-top', 'layer-row-drag-over-bottom');
         });
-
         row.addEventListener('drop', (e) => {
           e.preventDefault();
           const rect = row.getBoundingClientRect();
           const isTopHalf = e.clientY < rect.top + rect.height / 2;
           row.classList.remove('layer-row-drag-over-top', 'layer-row-drag-over-bottom');
-          if (!draggedObj || draggedObj === obj) return;
-
+          if (!_draggedLayerObj || _draggedLayerObj === obj) return;
           const currentVisual = state.canvas.getObjects().filter(o => o.customType).slice().reverse();
-          const fromIdx = currentVisual.indexOf(draggedObj);
+          const fromIdx = currentVisual.indexOf(_draggedLayerObj);
           const targetIdx = currentVisual.indexOf(obj);
           if (fromIdx === -1 || targetIdx === -1) return;
-
           let insertAt = isTopHalf ? targetIdx : targetIdx + 1;
           if (fromIdx < insertAt) insertAt -= 1;
-          moveLayerToVisualIndex(draggedObj, insertAt);
-          draggedObj = null;
+          moveLayerToVisualIndex(_draggedLayerObj, insertAt);
+          _draggedLayerObj = null;
         });
-
         row.addEventListener('dragend', () => {
-          draggedObj = null;
+          _draggedLayerObj = null;
           row.classList.remove('opacity-50', 'layer-row-drag-over-top', 'layer-row-drag-over-bottom');
         });
+      }
 
-        row.addEventListener('click', (e) => {
-          if (e.target.closest('button') || e.target.closest('input')) return;
-          if (state.workspacePanMode) toggleWorkspacePanMode(false);
-          if (!obj.isLocked && obj.visible) {
-            state.canvas.setActiveObject(obj);
-            state.canvas.requestRenderAll();
-          }
-          state.selectedObject = obj;
-          updateInspectorUI();
-          renderLayersPanel();
-        });
-
-        const startInlineRename = (e) => {
-          e.stopPropagation();
-          const labelEl = row.querySelector('.layer-title-label');
-          if (!labelEl) return;
-
-          row.draggable = false;
-          const input = document.createElement('input');
-          input.type = 'text';
-          input.value = obj.customType === 'text' ? (obj.text || displayTitle) : (obj.customName || displayTitle);
-          input.className = 'w-full bg-studio-950 border border-indigo-500 rounded px-1.5 py-0.5 text-xs text-white focus:outline-none';
-          labelEl.replaceWith(input);
-          input.focus();
-          input.select();
-
-          const finishRename = () => {
-            const trimmed = input.value.trim();
-            if (trimmed) {
-              obj.customName = trimmed;
-              if (obj.customType === 'text') {
-                obj.set('text', trimmed);
-                if (state.selectedObject === obj) {
-                  document.getElementById('input-text-content').value = trimmed;
-                }
-                state.canvas.requestRenderAll();
-              }
-              pushHistory();
-            }
-            renderLayersPanel();
-          };
-
-          input.addEventListener('blur', finishRename);
-          input.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Enter') {
-              ev.preventDefault();
-              input.blur();
-            } else if (ev.key === 'Escape') {
-              ev.preventDefault();
-              renderLayersPanel();
-            }
-          });
-        };
-
-        const renameBtn = row.querySelector('.btn-rename-layer');
-        if (renameBtn) renameBtn.addEventListener('click', startInlineRename);
-
-        const titleSpan = row.querySelector('.layer-title-label');
-        if (titleSpan) titleSpan.addEventListener('dblclick', startInlineRename);
-
-        row.querySelector('.btn-toggle-vis').addEventListener('click', (e) => {
-          e.stopPropagation();
-          obj.visible = !obj.visible;
-          if (obj.linkedImage) obj.linkedImage.visible = obj.visible;
-          if (!obj.visible && state.canvas.getActiveObject() === obj) {
-            state.canvas.discardActiveObject();
-          }
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('button') || e.target.closest('input')) return;
+        if (state.workspacePanMode) toggleWorkspacePanMode(false);
+        if (!obj.isLocked && obj.visible) {
+          state.canvas.setActiveObject(obj);
           state.canvas.requestRenderAll();
-          renderLayersPanel();
-          pushHistory();
-        });
-
-        row.querySelector('.btn-toggle-lock').addEventListener('click', (e) => {
-          e.stopPropagation();
-          obj.isLocked = !obj.isLocked;
-          obj.selectable = !obj.isLocked;
-          obj.evented = !obj.isLocked;
-          if (obj.isLocked && state.canvas.getActiveObject() === obj) {
-            state.canvas.discardActiveObject();
-          }
-          state.canvas.requestRenderAll();
-          renderLayersPanel();
-        });
-
-        list.appendChild(row);
+        }
+        state.selectedObject = obj;
+        updateInspectorUI();
+        renderLayersPanel();
       });
 
+      const startInlineRename = (e) => {
+        e.stopPropagation();
+        const labelEl = row.querySelector('.layer-title-label');
+        if (!labelEl) return;
+        row.draggable = false;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = obj.customType === 'text' ? (obj.text || displayTitle) : (obj.customName || displayTitle);
+        input.className = 'w-full bg-studio-950 border border-indigo-500 rounded px-1.5 py-0.5 text-xs text-white focus:outline-none';
+        labelEl.replaceWith(input);
+        input.focus();
+        input.select();
+
+        const finishRename = () => {
+          const trimmed = input.value.trim();
+          if (trimmed) {
+            obj.customName = trimmed;
+            if (obj.customType === 'text') {
+              obj.set('text', trimmed);
+              if (state.selectedObject === obj) document.getElementById('input-text-content').value = trimmed;
+              state.canvas.requestRenderAll();
+            }
+            pushHistory();
+          }
+          renderLayersPanel();
+        };
+        input.addEventListener('blur', finishRename);
+        input.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
+          else if (ev.key === 'Escape') { ev.preventDefault(); renderLayersPanel(); }
+        });
+      };
+
+      const renameBtn = row.querySelector('.btn-rename-layer');
+      if (renameBtn) renameBtn.addEventListener('click', startInlineRename);
+      const titleSpan = row.querySelector('.layer-title-label');
+      if (titleSpan) titleSpan.addEventListener('dblclick', startInlineRename);
+
+      row.querySelector('.btn-toggle-vis').addEventListener('click', (e) => {
+        e.stopPropagation();
+        obj.visible = !obj.visible;
+        if (obj.linkedImage) obj.linkedImage.visible = obj.visible;
+        if (!obj.visible && state.canvas.getActiveObject() === obj) state.canvas.discardActiveObject();
+        state.canvas.requestRenderAll();
+        renderLayersPanel();
+        pushHistory();
+      });
+
+      row.querySelector('.btn-toggle-lock').addEventListener('click', (e) => {
+        e.stopPropagation();
+        obj.isLocked = !obj.isLocked;
+        obj.selectable = !obj.isLocked;
+        obj.evented = !obj.isLocked;
+        if (obj.isLocked && state.canvas.getActiveObject() === obj) state.canvas.discardActiveObject();
+        state.canvas.requestRenderAll();
+        renderLayersPanel();
+      });
+
+      list.appendChild(row);
+    }
+
+    /* ============================================================================
+     * COMPOSITE COMPARISON (ORIGINAL / EDITABLE / OVERLAY / DIFF MAP) & FIDELITY REPORT
+     * ============================================================================ */
+    function updatePsdFidelityBar(template) {
+      const bar = document.getElementById('psd-fidelity-bar');
+      if (!bar) return;
+      const show = Boolean(template && (template.compositeImage || template.psdReport));
+      bar.classList.toggle('hidden', !show);
+    }
+
+    async function computePsdPixelDifference(template) {
+      if (!template || !template.compositeImage || !state.canvas) return null;
+      const compImg = await new Promise((res) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = template.compositeImage;
+      });
+      if (!compImg) return null;
+
+      const renderedUrl = renderCanvasAtNative1x({ format: 'png', quality: 1, dpi: 72, returnBytes: false });
+      const rendImg = await new Promise((res) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = renderedUrl;
+      });
+      if (!rendImg) return null;
+
+      // So sánh ở độ phân giải tối đa 600px chiều dài để cực nhanh (<40ms) và chính xác
+      const maxDim = 600;
+      const scale = Math.min(maxDim / Math.max(state.nativeWidth, state.nativeHeight), 1);
+      const w = Math.max(1, Math.round(state.nativeWidth * scale));
+      const h = Math.max(1, Math.round(state.nativeHeight * scale));
+
+      const c1 = document.createElement('canvas'); c1.width = w; c1.height = h;
+      const ctx1 = c1.getContext('2d'); ctx1.drawImage(compImg, 0, 0, w, h);
+      const d1 = ctx1.getImageData(0, 0, w, h).data;
+
+      const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+      const ctx2 = c2.getContext('2d'); ctx2.drawImage(rendImg, 0, 0, w, h);
+      const d2 = ctx2.getImageData(0, 0, w, h).data;
+
+      const diffCanvas = document.getElementById('psd-diff-canvas');
+      diffCanvas.width = w; diffCanvas.height = h;
+      const dctx = diffCanvas.getContext('2d');
+      const outImg = dctx.createImageData(w, h);
+      const od = outImg.data;
+
+      let totalDelta = 0;
+      let pxGt5 = 0;
+      let pxGt15 = 0;
+      const totalPx = w * h;
+
+      for (let i = 0; i < d1.length; i += 4) {
+        const dr = Math.abs(d1[i] - d2[i]);
+        const dg = Math.abs(d1[i + 1] - d2[i + 1]);
+        const db = Math.abs(d1[i + 2] - d2[i + 2]);
+        const maxD = Math.max(dr, dg, db);
+        totalDelta += (dr + dg + db) / 3;
+        if (maxD > 5) pxGt5++;
+        if (maxD > 15) pxGt15++;
+
+        // Heatmap: khớp gần như tuyệt đối = tối mờ, lệch = đỏ/vàng rực
+        const amp = Math.min(255, maxD * 4);
+        od[i] = amp;
+        od[i + 1] = maxD > 25 ? Math.min(255, (maxD - 25) * 3) : 0;
+        od[i + 2] = maxD <= 5 ? 20 : 0;
+        od[i + 3] = 240;
+      }
+      dctx.putImageData(outImg, 0, 0);
+
+      const mae = +(totalDelta / totalPx).toFixed(2);
+      const maePct = +((mae / 255) * 100).toFixed(2);
+      const pctGt5 = +((pxGt5 / totalPx) * 100).toFixed(2);
+      const pctGt15 = +((pxGt15 / totalPx) * 100).toFixed(2);
+      const stats = { mae, maePct, pctGt5, pctGt15, sampleW: w, sampleH: h };
+      if (template.psdReport) template.psdReport.pixelDiff = stats;
+      return stats;
+    }
+
+    async function setPsdViewMode(mode) {
+      state.psdViewMode = mode;
+      const activeTpl = state.templates.find(t => t.id === state.activeTemplateId);
+      const compEl = document.getElementById('psd-composite-view');
+      const diffEl = document.getElementById('psd-diff-canvas');
+      const sliderWrap = document.getElementById('psd-overlay-slider-wrap');
+      const canvasEl = state.canvas?.wrapperEl;
+
+      document.querySelectorAll('.psd-fmode-btn').forEach(btn => {
+        const active = btn.dataset.fmode === mode;
+        btn.className = active
+          ? 'psd-fmode-btn active px-2 py-1 rounded-lg bg-indigo-600 text-white font-semibold transition'
+          : 'psd-fmode-btn px-2 py-1 rounded-lg hover:bg-studio-800 text-zinc-300 transition';
+      });
+
+      if (compEl) compEl.classList.add('hidden');
+      if (diffEl) diffEl.classList.add('hidden');
+      if (sliderWrap) sliderWrap.classList.add('hidden');
+      if (canvasEl) canvasEl.style.visibility = 'visible';
+
+      if (!activeTpl || !activeTpl.compositeImage || mode === 'editable') return;
+
+      if (mode === 'original') {
+        // Chỉ hiển thị Composite gốc, ẨN hoàn toàn canvas editable để không bị chồng nhân đôi
+        compEl.src = activeTpl.compositeImage;
+        compEl.style.opacity = '1';
+        compEl.classList.remove('hidden');
+        if (canvasEl) canvasEl.style.visibility = 'hidden';
+      } else if (mode === 'overlay') {
+        compEl.src = activeTpl.compositeImage;
+        compEl.style.opacity = String(state.psdOverlayOpacity);
+        compEl.classList.remove('hidden');
+        sliderWrap.classList.remove('hidden');
+      } else if (mode === 'diff') {
+        const stats = await computePsdPixelDifference(activeTpl);
+        diffEl.classList.remove('hidden');
+        if (stats) {
+          showToast(`Difference Map: MAE = ${stats.mae}/255 (${stats.maePct}%), lệch >15: ${stats.pctGt15}%`, 'info');
+        }
+      }
+    }
+
+    async function openPsdFidelityReportModal() {
+      const tpl = state.templates.find(t => t.id === state.activeTemplateId);
+      if (!tpl || !tpl.psdReport) {
+        showToast('Mẫu hiện tại không phải file PSD vừa nhập.', 'info');
+        return;
+      }
+      const r = tpl.psdReport;
+      if (!r.pixelDiff && tpl.compositeImage) {
+        await computePsdPixelDifference(tpl);
+      }
+      const pd = r.pixelDiff;
+      document.getElementById('psd-report-title').textContent = `Báo Cáo PSD: ${tpl.name}`;
+      document.getElementById('psd-report-subtitle').textContent = `${r.width} × ${r.height} px • ${r.resolutionDpi} DPI • ${r.colorMode} ${r.bitDepth}-bit`;
+
+      const body = document.getElementById('psd-report-body');
+      body.innerHTML = `
+        <div class="grid grid-cols-4 gap-2 text-center">
+          <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800">
+            <div class="text-base font-bold text-indigo-300 font-mono">${r.binaryTotalRecords}</div>
+            <div class="text-[10px] text-zinc-400">Binary Records</div>
+          </div>
+          <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800">
+            <div class="text-base font-bold text-amber-300 font-mono">${r.groupCount}</div>
+            <div class="text-[10px] text-zinc-400">Groups (lsct)</div>
+          </div>
+          <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800">
+            <div class="text-base font-bold text-emerald-300 font-mono">${r.textLayerCount}</div>
+            <div class="text-[10px] text-zinc-400">Text (TySh)</div>
+          </div>
+          <div class="bg-studio-850 p-2.5 rounded-xl border border-studio-800">
+            <div class="text-base font-bold text-cyan-300 font-mono">${r.smartObjectCount}</div>
+            <div class="text-[10px] text-zinc-400">Smart Objects</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-studio-850/70 p-2 rounded-xl border border-studio-800">
+            <div class="text-sm font-bold text-emerald-400 font-mono">${r.accurateRenderCount}</div>
+            <div class="text-[10px] text-zinc-400">Render trực tiếp</div>
+          </div>
+          <div class="bg-studio-850/70 p-2 rounded-xl border border-studio-800">
+            <div class="text-sm font-bold text-amber-300 font-mono">${r.fallbackRenderCount}</div>
+            <div class="text-[10px] text-zinc-400">Dùng Fallback gốc</div>
+          </div>
+          <div class="bg-studio-850/70 p-2 rounded-xl border border-studio-800">
+            <div class="text-sm font-bold text-purple-300 font-mono">${r.adjustmentCount}</div>
+            <div class="text-[10px] text-zinc-400">Adjustment Layers</div>
+          </div>
+        </div>
+
+        ${pd ? `
+          <div class="bg-studio-850 p-3 rounded-xl border border-studio-800 space-y-1.5">
+            <div class="font-semibold text-white flex items-center justify-between">
+              <span>So sánh Pixel với Composite gốc</span>
+              <span class="font-mono text-indigo-300">MAE: ${pd.mae}/255 (${pd.maePct}%)</span>
+            </div>
+            <div class="text-[11px] text-zinc-400">
+              Pixel lệch &gt;5: <span class="text-zinc-200 font-mono">${pd.pctGt5}%</span> •
+              Pixel lệch &gt;15: <span class="text-amber-300 font-mono">${pd.pctGt15}%</span> •
+              Mẫu kiểm: ${pd.sampleW}×${pd.sampleH}px
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="bg-studio-850 p-3 rounded-xl border border-studio-800 space-y-1.5">
+          <div class="font-semibold text-white">Font chữ phát hiện (${r.fontsDetected.length})</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${r.fontsDetected.length === 0 ? '<span class="text-zinc-500">Không có text layer</span>' : r.fontsDetected.map(f => `
+              <span class="px-2 py-0.5 rounded-lg border text-[11px] font-mono ${f.loaded ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300' : 'bg-rose-500/15 border-rose-500/35 text-rose-200'}">
+                ${f.name} — ${f.loaded ? 'Đã có' : 'Thiếu font (đang dùng Fallback)'}
+              </span>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="bg-studio-850 p-3 rounded-xl border border-studio-800 space-y-1.5">
+          <div class="font-semibold text-white">Blend Modes & Tọa độ âm/vượt khung</div>
+          <div class="text-[11px] text-zinc-300 font-mono">
+            Blend modes: ${Object.entries(r.blendModesUsed).map(([k, v]) => `${k} (${v})`).join(', ')}
+          </div>
+          <div class="text-[11px] text-zinc-400">
+            Layer có tọa độ âm / vượt document (${r.negativeBoundLayers.length}):
+            ${r.negativeBoundLayers.map(n => `<span class="inline-block mr-2 font-mono text-zinc-300">#${n.psdLayerId ?? '?'} (${n.left},${n.top}→${n.right},${n.bottom})</span>`).join('') || 'Không có'}
+          </div>
+        </div>
+
+        <div class="bg-studio-850 p-3 rounded-xl border border-studio-800 space-y-1.5">
+          <div class="font-semibold text-amber-300">Thuộc tính không hỗ trợ trực tiếp / Cảnh báo (${r.unsupportedFeatures.length})</div>
+          <ul class="list-disc pl-4 space-y-1 text-[11px] text-zinc-300">
+            ${r.unsupportedFeatures.length === 0 ? '<li class="text-emerald-300">Không có cảnh báo</li>' : r.unsupportedFeatures.map(u => `<li>${u}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+
+      document.getElementById('psd-report-modal').classList.remove('hidden');
       lucide.createIcons();
+    }
+
+    function convertSelectedFallbackTextToEditable() {
+      const obj = state.selectedObject;
+      if (!obj || obj.customType !== 'textFallback') return;
+      const te = obj.originalMetadata?.textEngine || {};
+      const idx = state.canvas.getObjects().indexOf(obj);
+      const textbox = new fabric.IText(te.displayText || obj.customName || 'Text', {
+        left: obj.left, top: obj.top,
+        fontSize: te.effectiveFontSize || 48,
+        fontFamily: te.fontFamily || 'sans-serif',
+        fontWeight: te.fontWeight || 'normal',
+        fontStyle: te.fontStyle || 'normal',
+        fill: te.fillColor || '#000000',
+        textAlign: te.textAlign || 'left',
+        charSpacing: te.tracking || 0,
+        lineHeight: te.lineHeight || 1.2,
+        angle: te.rotationDeg || 0,
+        opacity: obj.opacity,
+        visible: obj.visible
+      });
+      textbox.customType = 'text';
+      attachCommonPsdProps(textbox, {
+        id: obj.customId, psdLayerId: obj.psdLayerId, parentId: obj.parentId,
+        name: obj.customName, locked: obj.isLocked,
+        blendMode: obj.psdBlendMode, blendModeKey: obj.psdBlendModeKey,
+        canvasCompositeOp: obj.globalCompositeOperation, blendSupported: obj.psdBlendSupported,
+        originalBounds: obj.originalBounds, originalMetadata: obj.originalMetadata,
+        fallbackUsed: false, fallbackDataUrl: obj.fallbackDataUrl
+      });
+      state.canvas.remove(obj);
+      state.canvas.insertAt(textbox, idx, false);
+      state.canvas.setActiveObject(textbox);
+      state.selectedObject = textbox;
+      state.canvas.requestRenderAll();
+      updateInspectorUI();
+      renderLayersPanel();
+      pushHistory();
+      showToast(`Đã chuyển sang IText chỉnh sửa (giữ font gốc "${te.fontFamily || 'sans-serif'}").`, 'info');
     }
 
     async function registerCustomFont(fontName, dataUrl, saveToDb = true) {
@@ -5027,7 +6216,7 @@
         version: '2.0.0',
         state,
         StorageManager: { templateStore, fontStore, groupStore, projectStore },
-        PSDParser: { parsePsdFile },
+        PSDParser: { parsePsdFile, inspectPsdBinaryStructure, mapPsdTreeToFabricOrder, mapPsdBlendMode, extractPsdTextEngineMetadata, setPsdViewMode, computePsdPixelDifference, openPsdFidelityReportModal },
         CanvasEngine: { initCanvasEngine, fitCanvasToWorkspace, applyViewportZoom, clearCanvasSelection, openCanvasPreview },
         LayoutLibrary: { renderTemplatesList, loadTemplateToCanvas, createLayoutGroup, assignTemplatesToGroup },
         PhotoManager: { renderPhotoBin, placePhotoIntoFrame, removePhotoFromFrame },
@@ -5388,7 +6577,7 @@
           e.preventDefault();
           saveCurrentProject(false, false);
         } else if (e.key === 'Escape') {
-          const modalIds = ['preview-modal', 'export-modal', 'projects-modal', 'backup-modal', 'group-modal', 'assign-group-modal'];
+          const modalIds = ['preview-modal', 'export-modal', 'projects-modal', 'backup-modal', 'group-modal', 'assign-group-modal', 'psd-report-modal'];
           let closedAny = false;
           modalIds.forEach(mid => {
             const mEl = document.getElementById(mid);
@@ -6022,6 +7211,53 @@
       const btnHeaderRename = document.getElementById('btn-header-rename-project');
       if (btnHeaderRename) {
         btnHeaderRename.addEventListener('click', renameCurrentAlbumPrompt);
+      }
+      // PSD Fidelity Comparison Bar & Report Modal events
+      document.querySelectorAll('.psd-fmode-btn').forEach(btn => {
+        btn.addEventListener('click', () => setPsdViewMode(btn.dataset.fmode));
+      });
+      const overlaySlider = document.getElementById('slider-psd-overlay-opacity');
+      if (overlaySlider) {
+        overlaySlider.addEventListener('input', (e) => {
+          const pct = Number(e.target.value);
+          state.psdOverlayOpacity = pct / 100;
+          document.getElementById('val-psd-overlay-opacity').textContent = `${pct}%`;
+          const compEl = document.getElementById('psd-composite-view');
+          if (compEl && state.psdViewMode === 'overlay') compEl.style.opacity = String(state.psdOverlayOpacity);
+        });
+      }
+      const btnOpenPsdRep = document.getElementById('btn-open-psd-report');
+      if (btnOpenPsdRep) btnOpenPsdRep.addEventListener('click', openPsdFidelityReportModal);
+      const btnClosePsdRep = document.getElementById('btn-close-psd-report');
+      if (btnClosePsdRep) btnClosePsdRep.addEventListener('click', () => document.getElementById('psd-report-modal').classList.add('hidden'));
+      const btnClosePsdRepF = document.getElementById('btn-close-psd-report-footer');
+      if (btnClosePsdRepF) btnClosePsdRepF.addEventListener('click', () => document.getElementById('psd-report-modal').classList.add('hidden'));
+      const btnRecompDiff = document.getElementById('btn-recompute-psd-diff');
+      if (btnRecompDiff) btnRecompDiff.addEventListener('click', openPsdFidelityReportModal);
+
+      const btnSwitchEdit = document.getElementById('btn-switch-text-to-editable');
+      if (btnSwitchEdit) btnSwitchEdit.addEventListener('click', convertSelectedFallbackTextToEditable);
+
+      const inpMissingFont = document.getElementById('input-upload-missing-font');
+      if (inpMissingFont) {
+        inpMissingFont.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          const obj = state.selectedObject;
+          if (!file || !obj) return;
+          const targetFont = obj.originalMetadata?.textEngine?.fontFamily || file.name.replace(/\.(ttf|otf|woff|woff2)$/i, '');
+          const r = new FileReader();
+          r.onload = async (ev) => {
+            const ok = await registerCustomFont(targetFont, ev.target.result, true);
+            if (ok) {
+              showToast(`Đã nạp font "${targetFont}" thành công! Đang chuyển Text Layer sang chế độ chỉnh sửa...`, 'success');
+              convertSelectedFallbackTextToEditable();
+            } else {
+              showToast('Không thể nạp file font này.', 'error');
+            }
+          };
+          r.readAsDataURL(file);
+          e.target.value = '';
+        });
       }
       const btnSelect = document.getElementById('btn-tool-select');
       if (btnSelect) btnSelect.addEventListener('click', () => toggleWorkspacePanMode(false));
